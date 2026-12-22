@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apply — UG MARKET</title>
+  <meta name="description" content="Apply to be listed on UG MARKET. Submit your Spotify artist profile for review.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="shell nav-inner">
+      <a class="brand" href="/" aria-label="UG MARKET home">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-name">UG<em>·</em>MARKET</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/">Index</a>
+        <a class="nav-link active" href="/apply">Apply</a>
+        <a class="nav-link" href="/admin">Admin</a>
+        <span class="nav-status">Artist intake open</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-head">
+      <p class="eyebrow">Artist application</p>
+      <h1>Put your name<br>on the record.</h1>
+      <p class="lede">
+        Tell us where to find your music. We check every application by hand.
+        Fields marked <span class="green">*</span> are required.
+      </p>
+    </div>
+
+    <form class="form-shell" id="applyForm" novalidate>
+      <section class="form-section">
+        <span class="section-kicker">01 · The basics</span>
+        <h2>Who are you?</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="artistName">Artist name <span class="req">*</span></label>
+            <input id="artistName" name="artistName" type="text" maxlength="80" autocomplete="organization" placeholder="The name you release under" required>
+            <p class="field-error" data-error-for="artistName"></p>
+          </div>
+          <div class="field">
+            <label for="email">Email <span class="req">*</span></label>
+            <input id="email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com" required>
+            <p class="field-error" data-error-for="email"></p>
+          </div>
+          <div class="field">
+            <label for="phone">Phone / WhatsApp</label>
+            <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="Optional">
+            <p class="field-error" data-error-for="phone"></p>
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input id="city" name="city" type="text" maxlength="80" autocomplete="address-level2" placeholder="Lagos, Abuja, Benin City…">
+            <p class="field-error" data-error-for="city"></p>
+          </div>
+          <div class="field full">
+            <label for="genre">Genre</label>
+            <input id="genre" name="genre" type="text" maxlength="80" placeholder="e.g. Afro-fusion · Alté · Street-hop">
+            <p class="field-error" data-error-for="genre"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <span class="section-kicker">02 · Your music</span>
+        <h2>Where can we hear it?</h2>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="spotifyUrl">Spotify artist link <span class="req">*</span></label>
+            <input id="spotifyUrl" name="spotifyUrl" type="url" maxlength="300" spellcheck="false" placeholder="https://open.spotify.com/artist/…" required>
+            <p class="field-hint">
+              Open your artist page on Spotify, choose Share, then Copy link.
+              <a class="green" href="https://open.spotify.com" target="_blank" rel="noopener">Open Spotify</a>
+            </p>
+            <p class="field-error" data-error-for="spotifyUrl"></p>
+          </div>
+          <div class="field">
+            <label for="monthlyListeners">Monthly listeners</label>
+            <input id="monthlyListeners" name="monthlyListeners" type="number" min="0" step="1" inputmode="numeric" placeholder="Optional">
+            <p class="field-hint">Self-reported until we verify it.</p>
+            <p class="field-error" data-error-for="monthlyListeners"></p>
+          </div>
+          <div class="field">
+            <label for="socials">Socials</label>
+            <input id="socials" name="socials" type="text" maxlength="300" placeholder="Instagram, X, TikTok — handles or links">
+            <p class="field-error" data-error-for="socials"></p>
+          </div>
+          <div class="field full">
+            <label for="bio">Short bio</label>
+            <textarea id="bio" name="bio" maxlength="800" placeholder="A few lines about your sound, releases and where you’re from."></textarea>
+            <p class="field-error" data-error-for="bio"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <span class="section-kicker">03 · Confirmation</span>
+        <h2>Before you submit.</h2>
+        <div class="checkbox-row">
+          <input id="consent" name="consent" type="checkbox" required>
+          <label for="consent">
+            I confirm I am the artist, or I am authorised to submit this
+            application, and the information is accurate.
+          </label>
+        </div>
+        <p class="field-error" data-error-for="consent"></p>
+
+        <div class="field hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <p class="form-message" id="formMessage" role="alert" aria-live="polite"></p>
+
+        <div class="form-actions">
+          <p class="form-note">We review by hand. Submitting does not guarantee a listing.</p>
+          <button class="btn btn-primary" id="submitBtn" type="submit">Submit application</button>
+        </div>
+      </section>
+    </form>
+
+    <section class="success-card hidden" id="successCard" aria-live="polite">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <h2>Application received.</h2>
+      <p>
+        We’ll review your Spotify profile and details by hand. If we need
+        anything else, we’ll use the email you provided.
+      </p>
+      <span class="reference" id="successRef">UG-00000</span>
+      <p>
+        Keep your reference. Self-reported numbers stay labelled until they are
+        verified against the source.
+      </p>
+      <a class="btn btn-ghost" href="/">Back to home</a>
+    </section>
+  </main>
+
+  <script src="/assets/apply.js"></script>
+</body>
+</html>

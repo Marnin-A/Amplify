@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review console — UG MARKET</title>
+  <meta name="description" content="UG MARKET admin review console for artist applications.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="shell nav-inner">
+      <a class="brand" href="/" aria-label="UG MARKET home">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-name">UG<em>·</em>MARKET</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/">Index</a>
+        <a class="nav-link" href="/apply">Apply</a>
+        <a class="nav-link active" href="/admin">Admin</a>
+        <span class="nav-status">Restricted area</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="gate-wrap" id="gate">
+      <div class="gate-card">
+        <p class="eyebrow">Team access</p>
+        <h1>Review console</h1>
+        <p>
+          Paste the admin token from <span class="mono">data/admin-token.txt</span>.
+          It stays in this browser tab and is never added to the URL.
+        </p>
+        <form id="tokenForm" novalidate>
+          <div class="field">
+            <label for="tokenInput">Admin token</label>
+            <input id="tokenInput" name="token" type="password" autocomplete="current-password" spellcheck="false" placeholder="Paste token" required>
+          </div>
+          <p class="form-message error" id="gateError" role="alert"></p>
+          <button class="btn btn-primary" type="submit">Unlock console</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="admin-shell hidden" id="console">
+      <div class="admin-head">
+        <div>
+          <p class="eyebrow">Applications</p>
+          <h1>Review queue</h1>
+          <p>Approve carefully. Applications contain personal contact details.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button class="btn btn-sm btn-ghost" id="refreshBtn" type="button">Refresh</button>
+          <button class="btn btn-sm btn-ghost" id="signOutBtn" type="button">Sign out</button>
+        </div>
+      </div>
+
+      <div class="admin-stats">
+        <div class="admin-stat">
+          <span>Pending</span>
+          <strong id="pendingCount">—</strong>
+        </div>
+        <div class="admin-stat">
+          <span>Approved</span>
+          <strong id="approvedCount">—</strong>
+        </div>
+        <div class="admin-stat">
+          <span>Rejected</span>
+          <strong id="rejectedCount">—</strong>
+        </div>
+        <div class="admin-stat">
+          <span>Listed artists</span>
+          <strong id="artistCount">—</strong>
+        </div>
+      </div>
+
+      <div class="filter-tabs" aria-label="Filter applications">
+        <button class="filter-btn active" type="button" data-filter="pending" aria-pressed="true">Pending</button>
+        <button class="filter-btn" type="button" data-filter="approved" aria-pressed="false">Approved</button>
+        <button class="filter-btn" type="button" data-filter="rejected" aria-pressed="false">Rejected</button>
+        <button class="filter-btn" type="button" data-filter="all" aria-pressed="false">All</button>
+      </div>
+
+      <div class="app-list" id="appList" aria-live="polite"></div>
+
+      <div class="empty-state hidden" id="emptyState">
+        <strong>Nothing here yet.</strong>
+        <span id="emptyText">New applications will appear in this queue.</span>
+      </div>
+
+      <p class="form-note">
+        Decisions are final in this build. Approved artists appear immediately in
+        the public API. Unverified numbers are labelled self-reported.
+      </p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/assets/admin.js"></script>
+</body>
+</html>

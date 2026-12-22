@@ -1,0 +1,14 @@
+{
+  "name": "ug-market-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phase 1 backend for UG MARKET: artist applications, admin review, and a public artist API.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UG MARKET — Underground Artist Data Terminal</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/terminal.css">
+</head>
+<body>
+
+<!-- BOOT -->
+<div class="boot" id="boot">
+  <div class="boot-logo">UG MARKET<span class="dot"></span></div>
+  <div class="boot-bar"><i id="bootBar"></i></div>
+  <div class="boot-status" id="bootStatus">SYNCING ARTIST DATA</div>
+</div>
+
+<!-- SCROLL PROGRESS -->
+<div class="scroll-progress"><i id="scrollBar"></i></div>
+
+<!-- CURSOR -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="mouse-glow" id="mouseGlow"></div>
+
+<!-- TOASTS -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- COMMAND PALETTE -->
+<div class="cmdk-backdrop" id="cmdk">
+  <div class="cmdk">
+    <input class="cmdk-input" id="cmdkInput" type="text" placeholder="Search artists, jump to sections, or ask a question…" autocomplete="off">
+    <div class="cmdk-list" id="cmdkList"></div>
+    <div class="cmdk-footer">
+      <span>↑↓ navigate</span><span>↵ select</span><span>esc close</span>
+    </div>
+  </div>
+</div>
+
+<!-- SHORTCUTS -->
+<div class="modal-backdrop" id="shortcutsModal">
+  <div class="shortcuts-card">
+    <button class="modal-close" data-close="shortcutsModal">✕</button>
+    <div class="modal-title">Keyboard shortcuts</div>
+    <div class="modal-sub">Move faster through the terminal.</div>
+    <div class="sc-row"><span>Command palette</span><span class="sc-key">⌘K / Ctrl K</span></div>
+    <div class="sc-row"><span>Focus search</span><span class="sc-key">/</span></div>
+    <div class="sc-row"><span>Check in</span><span class="sc-key">C</span></div>
+    <div class="sc-row"><span>Public profile</span><span class="sc-key">P</span></div>
+    <div class="sc-row"><span>Label view</span><span class="sc-key">L</span></div>
+    <div class="sc-row"><span>Shortcuts</span><span class="sc-key">?</span></div>
+    <div class="sc-row"><span>Close anything</span><span class="sc-key">Esc</span></div>
+  </div>
+</div>
+
+<!-- ACHIEVEMENT -->
+<div class="modal-backdrop" id="achievementModal">
+  <div class="achievement-card">
+    <button class="modal-close" data-close="achievementModal">✕</button>
+    <div class="ac-brand">UG MARKET</div>
+    <div class="ac-icon" id="acIcon"></div>
+    <div class="ac-name" id="acName"></div>
+    <div class="ac-desc" id="acDesc"></div>
+    <div class="ac-divider"></div>
+    <div class="ac-artist" id="acArtist"></div>
+    <div class="ac-date" id="acDate"></div>
+    <div class="ac-tag">Demo achievement · simulated platform activity</div>
+    <button class="ac-share" id="acShare">Share achievement ↗</button>
+    <div class="ac-watermark">UGMARKET.XYZ</div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="profile-card">
+    <button class="modal-close" data-close="profileModal">✕</button>
+    <div class="prof-head">
+      <div class="prof-avatar">C</div>
+      <div>
+        <div class="prof-name">Chioma A.</div>
+        <div class="prof-handle">@chioma · Abuja, NG</div>
+      </div>
+    </div>
+    <div class="prof-stats">
+      <div class="prof-stat">
+        <div class="prof-stat-label">Level</div>
+        <div class="prof-stat-val" id="profLevel">2</div>
+      </div>
+      <div class="prof-stat">
+        <div class="prof-stat-label">Instinct</div>
+        <div class="prof-stat-val" id="profInstinct">78.4</div>
+      </div>
+      <div class="prof-stat">
+        <div class="prof-stat-label">Badges</div>
+        <div class="prof-stat-val" id="profBadges">2</div>
+      </div>
+    </div>
+    <div class="prof-section-label">Earliest picks</div>
+    <div class="prof-picks">
+      <div><span>scottyolorin</span><span>12 Nov 2026</span></div>
+      <div><span>Luwa.Mp4</span><span>03 Oct 2026</span></div>
+    </div>
+    <div class="prof-section-label">Badges</div>
+    <div class="prof-badges" id="profBadgeRow"></div>
+    <div class="invite">
+      <img id="qrImg" alt="Referral QR">
+      <div class="invite-copy">
+        <div class="invite-title">Invite a friend</div>
+        <div class="invite-sub" id="refLink">ugmarket.xyz/r/chioma</div>
+        <button class="invite-btn" id="copyRefBtn">Copy link</button>
+      </div>
+    </div>
+    <button class="ac-share" id="profileShare">Share public profile ↗</button>
+  </div>
+</div>
+
+<!-- LABEL VIEW -->
+<div class="modal-backdrop" id="labelModal">
+  <div class="label-sheet">
+    <button class="modal-close" data-close="labelModal">✕</button>
+    <div class="label-brand">UG MARKET · LABEL VIEW · READ-ONLY</div>
+    <div class="label-top">
+      <div class="label-id">
+        <img id="labelImg" class="label-img" alt="">
+        <div>
+          <div class="label-name" id="labelName">scottyolorin</div>
+          <div class="label-genre" id="labelGenre">Hip-hop · Street-hop · Nigeria</div>
+          <a class="label-src" id="labelSpotify" href="#" target="_blank" rel="noopener">Open on Spotify ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="artist-pills" id="labelPills"></div>
+    <div class="label-stats" id="labelStats"></div>
+    <div class="label-track" id="labelTrack"></div>
+    <div class="label-chart"><canvas id="labelChart"></canvas></div>
+    <div class="prof-section-label">Verified timeline</div>
+    <div class="label-milestones" id="labelMilestones"></div>
+    <div class="label-foot">
+      Monthly listeners, followers and top-track streams: Spotify artist pages, captured 3 Dec 2026.
+      Historical points: <a href="https://web.archive.org/" target="_blank" rel="noopener">Wayback Machine</a> and <a href="https://www.musicmetricsvault.com/" target="_blank" rel="noopener">Music Metrics Vault</a>. Career context: <a href="https://www.thefader.com/2026/10/05/nigeria-ug-scene-list-danpapa-gta-scottyolorin" target="_blank" rel="noopener">The FADER, 5 Oct 2026</a>.
+      Funding figures are simulated and excluded from this view. This document is a data summary, not a valuation or investment recommendation.
+    </div>
+  </div>
+</div>
+
+<!-- AI SUMMARY -->
+<div class="modal-backdrop" id="aiModal">
+  <div class="ai-card">
+    <button class="modal-close" data-close="aiModal">✕</button>
+    <div class="ai-badge">✦ AI analyst</div>
+    <div class="ai-title" id="aiTitle"></div>
+    <div class="ai-sub" id="aiSub"></div>
+    <div class="ai-body" id="aiBody"></div>
+    <div class="ai-metrics" id="aiMetrics"></div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- NAV -->
+  <header class="nav" id="mainNav">
+    <a class="brand" href="#">UG MARKET<span class="dot"></span></a>
+    <nav class="nav-links">
+      <a href="#homebase">Homebase</a>
+      <a href="#growth">Growth</a>
+      <a href="#market">Market</a>
+      <a href="#rewards">Rewards</a>
+      <a href="#index">Index</a>
+    </nav>
+    <div class="nav-right">
+      <button class="search-btn" id="searchBtn">⌘K Search</button>
+      <a class="nav-cta" href="/apply">Apply as artist ↗</a>
+    </div>
+  </header>
+
+  <!-- TICKER -->
+  <div class="ticker">
+    <div class="ticker-track" id="tickerTrack">
+      <span>VERIFIED GROWTH <em>first → latest snapshot</em></span>
+      <span>SCOTTYOLORIN <em class="up">▲ 264.5% · 810.6K</em></span>
+      <span>ZAYLEVELTEN <em class="up">▲ 778× · 778.5K</em></span>
+      <span>WAVE$TAR <em class="up">▲ 106× · 730.6K</em></span>
+      <span>DAVETHEORACLE <em class="up">▲ 280× · 587.6K</em></span>
+      <span>KOBILOU <em class="up">▲ 249× · 473.9K</em></span>
+      <span>MONOCHROME <em class="up">▲ 532× · 471.5K</em></span>
+      <span>EGERTTON <em>345,955 · single snapshot</em></span>
+      <span>LUWA.MP4 <em class="up">▲ 14.7% · 54.4K</em></span>
+      <span>TOTAL VERIFIED <em class="up">4.25M monthly listeners</em></span>
+      <span>YOU <em class="up">▲ +5 XP</em></span>
+    </div>
+  </div>
+
+  <!-- INDUSTRY NEWS -->
+  <div class="news-bar">
+    <div class="news-label">Industry</div>
+    <div class="news-track-wrap">
+      <div class="news-track" id="newsTrack">
+        <span><em>FADER</em> 10 artists shaping Nigeria’s underground scene right now · 5 Oct 2026</span>
+        <span><em>FADER</em> scottyolorin, DaveTheOracle &amp; Kobilou’s “GLACIER GIRL” became the scene’s definitive 2026 song</span>
+        <span><em>FADER</em> Zaylevelten’s “Guide Pass” mixtape soundtracked the underground’s ascent</span>
+        <span><em>FADER</em> Egertton’s “KARNAGE” earned a co-sign from Alté icon Cruel Santino</span>
+        <span><em>FADER</em> Luwa.Mp4’s Cyber-Phunk draws on punk, hyperpop and trap</span>
+        <span><em>FADER</em> Monochrome’s “HOW FAR” with NO11 became a runaway Abuja anthem</span>
+        <span><em>FADER</em> Kobilou balances dentistry studies with a rising music career</span>
+        <span><em>PULSE</em> 10 Nigerian artists to watch out for in 2026</span>
+        <span><em>FADER</em> Traffic Club’s inaugural edition celebrated Nigeria’s underground stars</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero" data-reveal>
+    <div class="eyebrow">Underground artist data terminal</div>
+    <h1>Data infrastructure for the next wave of sound.</h1>
+    <p class="hero-sub">
+      Track growth across platforms, verify momentum, and back underground artists
+      before the market catches up. One consolidated view — for artists, fans, and labels.
+    </p>
+  </section>
+
+  <!-- KPI STRIP -->
+  <section class="kpis" id="homebase" data-reveal>
+    <div class="kpi">
+      <div class="kpi-label">Artists tracked</div>
+      <div class="kpi-value"><span class="counter" data-target="8" id="kpiArtists">0</span> <span class="kpi-delta" id="deltaArtists">Spotify verified</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total raised</div>
+      <div class="kpi-value">₦<span class="counter" data-target="856000">0</span> <span class="kpi-delta demo">demo</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Monthly listeners</div>
+      <div class="kpi-value"><span class="counter" data-target="4253039" id="kpiListeners">0</span> <span class="kpi-delta" id="deltaListeners">snapshot</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Active supporters</div>
+      <div class="kpi-value"><span class="counter" data-target="1610">0</span> <span class="kpi-delta demo" id="deltaSupporters">demo</span></div>
+    </div>
+  </section>
+
+  <div class="data-banner" data-reveal>
+    <span class="db-dot"></span>
+    <span><b>Streaming data</b> — Spotify monthly listeners, followers and top-track streams, captured 3 Dec 2026. <b>Intake</b> — artists approved in the backend appear live in the index and are labelled self-reported until verified. <b>Demo layer</b> — funding, shares and supporter activity are simulated.</span>
+  </div>
+
+  <div class="asof">
+    <span class="live-dot"></span>
+    Spotify snapshot · 3 Dec 2026 · intake artists live from the backend
+  </div>
+
+  <!-- FAN STATUS -->
+  <section class="fan-strip" data-reveal>
+    <div class="fan-cell">
+      <div>
+        <div class="kpi-label">Fan level</div>
+        <div class="fan-level-row">
+          <span class="fan-level" id="fanLevel">LVL 2</span>
+          <span class="fan-title" id="fanTitle">Digger</span>
+        </div>
+        <div class="fan-xp-bar"><i id="fanXpFill"></i></div>
+        <div class="fan-xp-text">
+          <span id="fanXp">340 XP</span>
+          <span id="fanNext">410 XP to Scout</span>
+        </div>
+      </div>
+      <button class="link-btn" id="openProfileBtn">View public profile ↗</button>
+    </div>
+
+    <div class="fan-cell">
+      <div class="kpi-label">Talent instinct</div>
+      <div class="kpi-value" id="fanInstinct">78.4</div>
+      <div class="fan-unit">Top 12% of scouts this week</div>
+    </div>
+
+    <div class="fan-cell">
+      <div class="kpi-label">Activity streak</div>
+      <div class="kpi-value"><span id="fanStreak">4</span> <span class="fan-unit">days</span></div>
+      <button class="checkin-btn" id="checkinBtn">Check in +5 XP</button>
+    </div>
+
+    <div class="fan-cell">
+      <div class="kpi-label">Badges earned</div>
+      <div class="kpi-value"><span id="badgeCount">2</span> <span class="fan-unit">of 6</span></div>
+      <div class="mini-badges" id="miniBadges"></div>
+    </div>
+  </section>
+
+  <!-- GROWTH -->
+  <div class="section-head" data-reveal id="growth">
+    <div class="section-title"><span class="idx">01</span> Growth comparison</div>
+    <div class="section-note">
+      <span class="live-dot"></span>verified data · <button class="link-btn label-view-btn" id="openLabelView">Open label view ↗</button>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card chart-main" data-reveal data-tilt>
+      <div class="chart-head">
+        <div>
+          <div class="card-title">Monthly listeners</div>
+          <div class="card-sub flush">Verified Spotify snapshots · not evenly spaced · funding simulated</div>
+        </div>
+        <div class="chart-tools">
+          <button class="tool-btn range-btn" data-range="30">30D</button>
+          <button class="tool-btn range-btn" data-range="90">90D</button>
+          <button class="tool-btn range-btn active" data-range="all">ALL</button>
+          <button class="tool-btn" id="compareBtn">Compare</button>
+          <button class="tool-btn" id="exportBtn">Export ↗</button>
+        </div>
+      </div>
+
+      <div class="compare-panel hidden" id="comparePanel">
+        <div class="compare-label">Select two artists to normalize</div>
+        <div id="compareItems"></div>
+        <button class="compare-clear" id="compareClear">Clear</button>
+      </div>
+
+      <div class="chart-holder">
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+
+    <div class="col-side">
+      <div class="card side-card" data-reveal data-tilt>
+        <div class="card-title">Capital raised <span class="soft">(demo)</span></div>
+        <div class="card-sub">Simulated NGN share sales · not real funding</div>
+        <div class="side-holder"><canvas id="fundingChart"></canvas></div>
+      </div>
+
+      <div class="card side-card" data-reveal>
+        <div class="card-title">Artist profile</div>
+        <div class="card-sub">Derived from verified snapshots · 0–100</div>
+        <div class="artist-pills" id="artistPills"></div>
+        <div class="side-holder"><canvas id="radarChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE MARKET -->
+  <div class="section-head" data-reveal id="market">
+    <div class="section-title"><span class="idx">02</span> Live market</div>
+    <div class="section-note"><span class="live-dot"></span>demo activity</div>
+  </div>
+
+  <div class="grid-market">
+    <div class="card" data-reveal>
+      <div class="card-title">Market activity</div>
+      <div class="card-sub">Simulated demo activity · purchases, milestones and badges.</div>
+      <div class="feed-list" id="feedList"></div>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-title">Your positions</div>
+      <div class="card-sub">Simulated demo holdings and artists you are watching.</div>
+      <div class="pf-tabs" id="pfTabs">
+        <button class="pf-tab active" data-tab="holdings">Holdings</button>
+        <button class="pf-tab" data-tab="watchlist">Watchlist</button>
+      </div>
+      <div id="pfBody"></div>
+    </div>
+  </div>
+
+  <!-- REWARDS -->
+  <div class="section-head" data-reveal id="rewards">
+    <div class="section-title"><span class="idx">03</span> Fan rewards</div>
+    <div class="section-note"><span class="live-dot"></span>season 01</div>
+  </div>
+
+  <div class="grid-rewards">
+    <div class="card" data-reveal>
+      <div class="card-title">Achievement badges</div>
+      <div class="card-sub">Earned through early discovery and conviction, not spending volume.</div>
+      <div class="badges-grid" id="badgesGrid"></div>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-title">Top scouts</div>
+      <div class="card-sub">Ranked by Talent Instinct Score.</div>
+      <div class="lb-tabs" id="lbTabs">
+        <button class="lb-tab active" data-period="weekly">Weekly</button>
+        <button class="lb-tab" data-period="monthly">Monthly</button>
+        <button class="lb-tab" data-period="all">All-time</button>
+      </div>
+      <div id="lbList"></div>
+    </div>
+  </div>
+
+  <!-- INDEX -->
+  <section class="table-card" id="index">
+    <div class="section-head" data-reveal>
+      <div class="section-title"><span class="idx">04</span> Artist index</div>
+      <div class="section-note" id="syncClock">snapshot — 3 Dec 2026</div>
+    </div>
+    <div class="card" data-reveal>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Artist</th>
+              <th>Location</th>
+              <th>Listeners</th>
+              <th>Raised</th>
+              <th>Shares left</th>
+              <th>Trend</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="artistTable"></tbody>
+        </table>
+      </div>
+      <div class="data-note">
+        <b>Sources</b> — monthly listeners, followers and top-track streams: Spotify artist pages, 3 Dec 2026. Historical points: <a href="https://web.archive.org/" target="_blank" rel="noopener">Wayback Machine</a> and <a href="https://www.musicmetricsvault.com/" target="_blank" rel="noopener">Music Metrics Vault</a>. Career context: <a href="https://www.thefader.com/2026/10/05/nigeria-ug-scene-list-danpapa-gta-scottyolorin" target="_blank" rel="noopener">The FADER, 5 Oct 2026</a>. Raised and shares are simulated demo values. Artists approved through backend intake appear live and are marked self-reported until verified.
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>UG MARKET © 2026 — independent artist data layer</div>
+    <div><a href="/apply">Artist intake</a> &nbsp;·&nbsp; <a href="/admin">Admin</a> &nbsp;·&nbsp; <a href="/api/health">API status</a></div>
+  </footer>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <button class="mnav-btn" data-goto="homebase">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      Home
+    </button>
+    <button class="mnav-btn" data-goto="market">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+      Market
+    </button>
+    <button class="mnav-btn" data-goto="rewards">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l2.7 5.7 6.3.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.3-.9L12 3z"/></svg>
+      Rewards
+    </button>
+    <button class="mnav-btn" id="mProfile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+      Profile
+    </button>
+  </div>
+</nav>
+
+<script src="/assets/terminal-boot.js"></script>
+<script src="/assets/terminal.js"></script>
+</body>
+</html>
