@@ -2,7 +2,7 @@
 
 Last updated: 22 December 2026
 
-This document tracks the active product, architecture, and launch-gate decisions for **UG MARKET** in the `Marnin-A/Amplify` repository. For full technical context and rationale, see [`docs/BLUEPRINT.md`](./BLUEPRINT.md). For original product discovery and gamification requirements, see [`docs/PRD.md`](./PRD.md).
+This document tracks the active product, architecture, and launch-gate decisions for **UG MARKET** in the `Marnin-A/Amplify` repository. For full technical context and rationale, see [`docs/BLUEPRINT.md`](./BLUEPRINT.md). For the concrete execution roadmap matching these choices, see [`docs/PHASE_1_2_PLAN.md`](./PHASE_1_2_PLAN.md). For original product discovery and gamification requirements, see [`docs/PRD.md`](./PRD.md).
 
 ---
 
@@ -12,7 +12,7 @@ This document tracks the active product, architecture, and launch-gate decisions
 |---|---|---|---|
 | **1** | **Technical option** | **Decided** | **Option A — Lean Launch**: Next.js modular monolith + PostgreSQL + background worker on a PaaS (\$0–70/month early infrastructure band, excluding people, legal, and data-provider licence costs). |
 | **2** | **Launch data path** | **Decided** | **Both**: bootstrap immediately with artist-consented first-party evidence (Grade C reviewed uploads) while pursuing a licensed data provider (Chartmetric, Soundcharts, or Viberate) with written public-display and derivative rights per [`BLUEPRINT.md` §5.3 & §5.6](./BLUEPRINT.md). |
-| **3** | **Public score at launch** | **Pending** | Awaiting selection among: **(a) Hidden at launch**, **(b) Provisional only** (after ≥2 comparable reviewed snapshots, ≥21 days apart), or **(c) Full licensed score** (after display/derivative licence is signed). |
+| **3** | **Public score at launch** | **Decided** | **Option B — Provisional only**: Display a clearly labelled "Provisional (self-reported)" UG Signal Score only once an artist has ≥2 comparable reviewed snapshots (≥21 days apart) and ≥60% pillar coverage (excluded from headline leaderboards and never presented as a verdict). Upgrade to the full verified score only once a licensed data provider contract with public-display and derivative rights is signed. |
 
 ---
 
@@ -61,6 +61,7 @@ Amplify/
     PRD.md                   PRD v1.1 (gamification update; historical baseline)
     BLUEPRINT.md             17-section system architecture, scoring, rights & roadmap
     DECISIONS.md             this file (active decisions and gate status)
+    PHASE_1_2_PLAN.md        concrete Phase 1–2 Option A build plan
   Start Backend.bat          Windows one-click local launcher
   package.json               Node >=22.13 scripts (start, test)
   README.md                  quick start, API reference, and security notes

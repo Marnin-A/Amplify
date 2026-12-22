@@ -13,7 +13,8 @@ SQLite database. No accounts, paid services or `npm install` are required.
 
 > **Docs & artifacts:**
 > - [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md) — three technical options, the artist-value metric model, data rights, common mistakes, security, costs, and the phased roadmap.
-> - [`docs/DECISIONS.md`](docs/DECISIONS.md) — active launch decisions (Option A — Lean Launch, Both data paths, pending public score choice) and Phase 1 gate status.
+> - [`docs/DECISIONS.md`](docs/DECISIONS.md) — all three core launch choices locked in (Option A — Lean Launch, Both data paths, Choice B — Provisional public score) and Gate 1 status.
+> - [`docs/PHASE_1_2_PLAN.md`](docs/PHASE_1_2_PLAN.md) — concrete Phase 1–2 Option A build plan.
 > - [`docs/PRD.md`](docs/PRD.md) — PRD v1.1 (product discovery & gamification baseline).
 
 ---
@@ -285,6 +286,7 @@ Amplify/
     PRD.md               PRD v1.1 (gamification baseline)
     BLUEPRINT.md         system blueprint and three build options
     DECISIONS.md         active launch decisions and gate status
+    PHASE_1_2_PLAN.md    concrete Phase 1–2 Option A build plan
   Start Backend.bat      Windows one-click start
   data/                  created on first run (database + token, gitignored)
 ```
@@ -293,7 +295,7 @@ Amplify/
 
 ## Sensible next steps
 
-1. Finalise choice 3 (public score at launch) in [`docs/DECISIONS.md`](docs/DECISIONS.md) to pair with **Option A — Lean Launch** and **Both** data paths.
+1. Close the remaining Gate 1 inputs in [`docs/DECISIONS.md`](docs/DECISIONS.md) and execute [`docs/PHASE_1_2_PLAN.md`](docs/PHASE_1_2_PLAN.md).
 2. Run a handful of real artists through intake and review.
 3. Add a “verify metrics” action so an admin can replace self-reported numbers
    with a dated, sourced snapshot.

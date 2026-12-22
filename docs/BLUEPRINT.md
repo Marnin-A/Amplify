@@ -1369,23 +1369,21 @@ Timings assume one full-stack developer working with a designer; double them for
 
 ## 15. Decisions needed from you
 
-> **Status update (22 Dec 2026):** Tracked in [`docs/DECISIONS.md`](./DECISIONS.md).
-> **Item 1** (`Option A — Lean Launch`) and **Item 2** (`Both` — artist-consented
-> evidence plus licensed provider pursuit) have been chosen. **Item 3** (public
-> score at launch) is pending.
+> **Status update (22 Dec 2026):** All three core launch choices are now locked in and tracked in [`docs/DECISIONS.md`](./DECISIONS.md) and [`docs/PHASE_1_2_PLAN.md`](./PHASE_1_2_PLAN.md):
+> **Item 1** (`Option A — Lean Launch`), **Item 2** (`Both` — artist-consented evidence plus licensed provider pursuit), and **Item 3** (`Option B — Provisional only`).
 
 These are the choices that unlock the build. Everything else in the blueprint can be adjusted as data arrives.
 
 1. **Technical option** — A (Lean Launch, recommended), B (Serverless/BaaS), or C (Scale-ready). *(Chosen: **Option A — Lean Launch**.)*
 2. **Launch data path** — (a) artist-consented evidence first, (b) licensed provider after contract review, or (c) both. Recommendation: artist evidence now, provider pilot only after a rights conversation. *(Chosen: **Both**.)*
-3. **Public score at launch** — hidden, provisional/self-reported only, or full licensed score. Recommendation: provisional only after two comparable snapshots exist, full score only after a written display/derivative licence. *(Pending.)*
+3. **Public score at launch** — hidden, provisional/self-reported only, or full licensed score. Recommendation: provisional only after two comparable snapshots exist, full score only after a written display/derivative licence. *(Chosen: **Option B — Provisional only**.)*
 4. **Hosting region and compliance contacts** — where production data lives, and which DPO/DPCO and lawyer will advise. Needed for the DPIA.
 5. **Budget** — monthly infrastructure ceiling, and the one-off budget for DPIA, DPO and legal.
 6. **Team** — who builds, who reviews artists, and who is accountable for operations and incidents.
 7. **Desktop demo connection** — *done (22 Dec 2026)*: the full UG MARKET terminal is connected to the backend and served as the public homepage at `/`. No decision needed.
 8. **Name and domain** — confirm the public brand and domain for launch.
 
-**Fastest way to proceed:** reply with choice 3 to finish locking in the initial launch posture, then turn Option A into a concrete Phase 1–2 task board and start building.
+**Fastest way to proceed:** confirm the remaining Gate 1 compliance and operational inputs (items 4–6 and 8) and execute [`docs/PHASE_1_2_PLAN.md`](./PHASE_1_2_PLAN.md).
 
 ---
 
