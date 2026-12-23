@@ -54,9 +54,25 @@ jobs:
         run: npm test
 
       - name: Run ESLint
-        run: npm run lint
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! npm run lint 2>&1 | tee /tmp/lint.log; then
+            grep -v '^[[:space:]]*$' /tmp/lint.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          fi
 
       - name: Build Next.js production bundle
+        shell: bash
         env:
           NEXT_TELEMETRY_DISABLED: '1'
-        run: npm run build
+        run: |
+          set -o pipefail
+          if ! npm run build 2>&1 | tee /tmp/build.log; then
+            grep -v '^[[:space:]]*$' /tmp/build.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          fi
