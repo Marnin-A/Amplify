@@ -10,7 +10,8 @@ const cardVariants = cva('rounded-[4px] border-2 border-poster-navy transition-a
       mint: 'bg-poster-mint text-poster-navy shadow-poster',
       blue: 'bg-poster-blue text-poster-cream shadow-poster',
       navy: 'bg-poster-navy text-poster-cream shadow-poster',
-      vermilion: 'bg-poster-vermilion text-poster-paper shadow-poster'
+      vermilion: 'bg-poster-vermilion text-poster-paper shadow-poster',
+      pink: 'bg-poster-pink text-poster-navy shadow-poster'
     },
     interactive: {
       true: 'hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-poster-lg active:translate-x-[1px] active:translate-y-[1px] active:shadow-poster-sm',
