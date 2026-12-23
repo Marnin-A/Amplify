@@ -1,12 +1,20 @@
-'use strict';
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-
-const { createApp, parseSpotifyArtist } = require('../src/server');
+import {
+  createApp,
+  parseSpotifyArtist,
+  type AppInstance,
+  type PublicArtist
+} from '../src/server.ts';
+import type {
+  Application,
+  ApplicationCounts,
+  PublicStats
+} from '../src/db.ts';
 
 const ADMIN_TOKEN = 'test-admin-token-123';
 const SPOTIFY_ID = '0123456789abcdefghijkl';
@@ -25,23 +33,78 @@ const EXPECTED_SYNTHETIC_ROSTER = [
 const FORBIDDEN_REAL_CONTENT_RE =
   /scottyolorin|Egertton|Monochrome|Kobilou|Luwa\.Mp4|Zaylevelten|DaveTheOracle|WAVE\$TAR|3CyKLwlqtYmQxNt4cWflKx|4Hz1UttsadDCW4xA41XKoV|5CuyARGesDksvuWHiMQdX2|2DL38TZNK8x8hxvnxNkQB5|6CS6NjMmo93ligNiiZ97LZ|6eEW31SqGa8zKe3ibfTCdH|5KbCVC6DvprtEp30AA093z|35l6bXa97M4hhvQ3e058PZ|GLACIER GIRL|i\.scdn\.co|4253039|4,253,039|3 Dec 2026|2026-12-03/i;
 
-let app;
-let base;
-let dataDir;
-let applicationId;
+interface HealthResponse {
+  ok: boolean;
+  service: string;
+  time: string;
+}
+
+interface ArtistsResponse {
+  artists: PublicArtist[];
+  total: number;
+  dataMode: string;
+}
+
+interface StatsResponse extends PublicStats {
+  snapshotDate: string | null;
+}
+
+interface ErrorResponse {
+  error: string;
+  fields?: Record<string, string>;
+}
+
+interface ApplicationSubmitResponse {
+  ok: boolean;
+  application: {
+    id?: number;
+    reference: string;
+    status: string;
+    submittedAt: string;
+  };
+}
+
+interface AdminApplicationsResponse {
+  applications: Application[];
+  counts: ApplicationCounts;
+}
+
+interface ApproveResponse {
+  ok: boolean;
+  application: Application;
+  artist: PublicArtist;
+}
+
+interface RejectResponse {
+  ok: boolean;
+  application: Application;
+}
+
+interface AdminStatsResponse extends ApplicationCounts {
+  artists: number;
+}
+
+let app: AppInstance | undefined;
+let base = '';
+let dataDir: string | undefined;
+let applicationId: number | undefined;
 
 before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugmarket-test-'));
-  app = createApp({
+  const created = createApp({
     dataDir,
     adminToken: ADMIN_TOKEN,
     rateLimit: 1000
   });
-  await new Promise((resolve, reject) => {
-    app.server.once('error', reject);
-    app.server.listen(0, '127.0.0.1', resolve);
+  app = created;
+  await new Promise<void>((resolve, reject) => {
+    created.server.once('error', reject);
+    created.server.listen(0, '127.0.0.1', () => resolve());
   });
-  const address = app.server.address();
+  const address = created.server.address();
+  if (!address || typeof address === 'string') {
+    throw new Error('Failed to bind test server address.');
+  }
   base = `http://127.0.0.1:${address.port}`;
 });
 
@@ -57,20 +120,31 @@ after(async () => {
   }
 });
 
-function adminHeaders(extra = {}) {
+function adminHeaders(
+  extra: Record<string, string> = {}
+): Record<string, string> {
   return {
     Authorization: `Bearer ${ADMIN_TOKEN}`,
     ...extra
   };
 }
 
-async function jsonRequest(pathname, options = {}) {
+async function jsonRequest<T>(
+  pathname: string,
+  options: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+  } = {}
+): Promise<{ response: Response; data: T }> {
   const response = await fetch(`${base}${pathname}`, options);
-  const data = await response.json().catch(() => null);
+  const data = (await response.json().catch(() => null)) as T;
   return { response, data };
 }
 
-function applicationBody(overrides = {}) {
+function applicationBody(
+  overrides: Record<string, unknown> = {}
+): Record<string, unknown> {
   return {
     artistName: 'Test Artist',
     email: 'newartist@example.com',
@@ -90,22 +164,25 @@ test('Spotify artist links are parsed strictly', () => {
   const parsed = parseSpotifyArtist(
     `https://open.spotify.com/intl-de/artist/${SPOTIFY_ID}?si=abc123`
   );
+  assert.ok(parsed);
   assert.equal(parsed.id, SPOTIFY_ID);
   assert.equal(
     parsed.url,
     `https://open.spotify.com/artist/${SPOTIFY_ID}`
   );
-  assert.equal(parseSpotifyArtist(`spotify:artist:${SPOTIFY_ID}`).id, SPOTIFY_ID);
+  const uriParsed = parseSpotifyArtist(`spotify:artist:${SPOTIFY_ID}`);
+  assert.ok(uriParsed);
+  assert.equal(uriParsed.id, SPOTIFY_ID);
   assert.equal(parseSpotifyArtist('https://example.com/artist/123'), null);
   assert.equal(parseSpotifyArtist('not a link'), null);
 });
 
 test('health check and synthetic demo seeded artist data', async () => {
-  const health = await jsonRequest('/api/health');
+  const health = await jsonRequest<HealthResponse>('/api/health');
   assert.equal(health.response.status, 200);
   assert.equal(health.data.ok, true);
 
-  const list = await jsonRequest('/api/artists');
+  const list = await jsonRequest<ArtistsResponse>('/api/artists');
   assert.equal(list.response.status, 200);
   assert.equal(list.data.total, 8);
   assert.equal(list.data.dataMode, 'synthetic-demo');
@@ -123,6 +200,7 @@ test('health check and synthetic demo seeded artist data', async () => {
     assert.equal(artist.isSynthetic, true, `${artist.name} must be marked synthetic`);
     assert.equal(artist.dataSource, 'synthetic-demo');
     assert.equal(artist.metricsSource, 'synthetic-demo');
+    assert.ok(artist.spotifyId, `${artist.name} must have a placeholder spotifyId`);
     assert.match(artist.spotifyId, /^0{21}[1-8]$/);
     assert.equal(artist.spotifyUrl, null);
     assert.equal(artist.imageUrl, null);
@@ -130,7 +208,7 @@ test('health check and synthetic demo seeded artist data', async () => {
 
   assert.doesNotMatch(JSON.stringify(list.data), FORBIDDEN_REAL_CONTENT_RE);
 
-  const stats = await jsonRequest('/api/stats');
+  const stats = await jsonRequest<StatsResponse>('/api/stats');
   assert.equal(stats.response.status, 200);
   assert.equal(stats.data.artists, 8);
   assert.equal(stats.data.verifiedArtists, 0);
@@ -145,13 +223,17 @@ test('health check and synthetic demo seeded artist data', async () => {
 });
 
 test('invalid applications are rejected with field errors', async () => {
-  const { response, data } = await jsonRequest('/api/applications', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({})
-  });
+  const { response, data } = await jsonRequest<ErrorResponse>(
+    '/api/applications',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    }
+  );
   assert.equal(response.status, 422);
   assert.equal(data.error, 'Please check the highlighted fields.');
+  assert.ok(data.fields);
   assert.ok(data.fields.artistName);
   assert.ok(data.fields.email);
   assert.ok(data.fields.spotifyUrl);
@@ -159,37 +241,48 @@ test('invalid applications are rejected with field errors', async () => {
 });
 
 test('admin endpoints require the token', async () => {
-  const { response } = await jsonRequest('/api/admin/applications');
+  const { response } = await jsonRequest<ErrorResponse>(
+    '/api/admin/applications'
+  );
   assert.equal(response.status, 401);
 
-  const wrong = await jsonRequest('/api/admin/applications', {
+  const wrong = await jsonRequest<ErrorResponse>('/api/admin/applications', {
     headers: { Authorization: 'Bearer wrong-token' }
   });
   assert.equal(wrong.response.status, 401);
 });
 
 test('a valid application is stored as pending', async () => {
-  const { response, data } = await jsonRequest('/api/applications', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(applicationBody())
-  });
+  const { response, data } = await jsonRequest<ApplicationSubmitResponse>(
+    '/api/applications',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(applicationBody())
+    }
+  );
   assert.equal(response.status, 201);
   assert.equal(data.ok, true);
   assert.match(data.application.reference, /^UG-\d{5}$/);
+  assert.equal(typeof data.application.id, 'number');
   applicationId = data.application.id;
 
-  const pending = await jsonRequest('/api/admin/applications?status=pending', {
-    headers: adminHeaders()
-  });
+  const pending = await jsonRequest<AdminApplicationsResponse>(
+    '/api/admin/applications?status=pending',
+    {
+      headers: adminHeaders()
+    }
+  );
   assert.equal(pending.response.status, 200);
   assert.equal(pending.data.applications.length, 1);
-  assert.equal(pending.data.applications[0].email, 'newartist@example.com');
-  assert.equal(pending.data.applications[0].consent, true);
+  const firstPending = pending.data.applications[0];
+  assert.ok(firstPending);
+  assert.equal(firstPending.email, 'newartist@example.com');
+  assert.equal(firstPending.consent, true);
 });
 
 test('the same Spotify artist cannot apply twice while pending', async () => {
-  const { response } = await jsonRequest('/api/applications', {
+  const { response } = await jsonRequest<ErrorResponse>('/api/applications', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(
@@ -200,7 +293,8 @@ test('the same Spotify artist cannot apply twice while pending', async () => {
 });
 
 test('approving an application adds a self-reported artist', async () => {
-  const { response, data } = await jsonRequest(
+  assert.ok(applicationId !== undefined);
+  const { response, data } = await jsonRequest<ApproveResponse>(
     `/api/admin/applications/${applicationId}/approve`,
     {
       method: 'POST',
@@ -217,7 +311,7 @@ test('approving an application adds a self-reported artist', async () => {
   assert.equal(data.application.status, 'approved');
   assert.equal(data.application.adminNote, 'Checked manually.');
 
-  const list = await jsonRequest('/api/artists');
+  const list = await jsonRequest<ArtistsResponse>('/api/artists');
   assert.equal(list.data.total, 9);
   assert.equal(list.data.dataMode, 'synthetic-demo+intake');
   const listed = list.data.artists.find(
@@ -229,7 +323,7 @@ test('approving an application adds a self-reported artist', async () => {
   assert.equal(listed.dataSource, 'self-reported');
   assert.equal(listed.monthlyListeners, 12345);
 
-  const stats = await jsonRequest('/api/stats');
+  const stats = await jsonRequest<StatsResponse>('/api/stats');
   assert.equal(stats.data.artists, 9);
   assert.equal(stats.data.verifiedArtists, 0);
   assert.equal(stats.data.syntheticArtists, 8);
@@ -245,7 +339,8 @@ test('approving an application adds a self-reported artist', async () => {
 });
 
 test('reviewing the same application twice is blocked', async () => {
-  const { response } = await jsonRequest(
+  assert.ok(applicationId !== undefined);
+  const { response } = await jsonRequest<ErrorResponse>(
     `/api/admin/applications/${applicationId}/approve`,
     {
       method: 'POST',
@@ -257,20 +352,24 @@ test('reviewing the same application twice is blocked', async () => {
 });
 
 test('rejecting an application records the note', async () => {
-  const created = await jsonRequest('/api/applications', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(
-      applicationBody({
-        artistName: 'Second Artist',
-        email: 'second@example.com',
-        spotifyUrl: `https://open.spotify.com/artist/${SPOTIFY_ID_2}`
-      })
-    )
-  });
+  const created = await jsonRequest<ApplicationSubmitResponse>(
+    '/api/applications',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        applicationBody({
+          artistName: 'Second Artist',
+          email: 'second@example.com',
+          spotifyUrl: `https://open.spotify.com/artist/${SPOTIFY_ID_2}`
+        })
+      )
+    }
+  );
   assert.equal(created.response.status, 201);
+  assert.equal(typeof created.data.application.id, 'number');
 
-  const rejected = await jsonRequest(
+  const rejected = await jsonRequest<RejectResponse>(
     `/api/admin/applications/${created.data.application.id}/reject`,
     {
       method: 'POST',
@@ -282,7 +381,7 @@ test('rejecting an application records the note', async () => {
   assert.equal(rejected.data.application.status, 'rejected');
   assert.equal(rejected.data.application.adminNote, 'Not enough activity yet.');
 
-  const stats = await jsonRequest('/api/admin/stats', {
+  const stats = await jsonRequest<AdminStatsResponse>('/api/admin/stats', {
     headers: adminHeaders()
   });
   assert.equal(stats.data.pending, 0);
@@ -292,21 +391,24 @@ test('rejecting an application records the note', async () => {
 });
 
 test('the honeypot accepts bots without storing them', async () => {
-  const { response } = await jsonRequest('/api/applications', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(
-      applicationBody({
-        artistName: 'Spam Bot',
-        email: 'spam@example.com',
-        spotifyUrl: `https://open.spotify.com/artist/${SPOTIFY_ID}`,
-        website: 'https://spam.example.com'
-      })
-    )
-  });
+  const { response } = await jsonRequest<ApplicationSubmitResponse>(
+    '/api/applications',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        applicationBody({
+          artistName: 'Spam Bot',
+          email: 'spam@example.com',
+          spotifyUrl: `https://open.spotify.com/artist/${SPOTIFY_ID}`,
+          website: 'https://spam.example.com'
+        })
+      )
+    }
+  );
   assert.equal(response.status, 201);
 
-  const stats = await jsonRequest('/api/admin/stats', {
+  const stats = await jsonRequest<AdminStatsResponse>('/api/admin/stats', {
     headers: adminHeaders()
   });
   assert.equal(stats.data.pending, 0);
@@ -336,7 +438,7 @@ test('static pages and security headers are served', async () => {
   assert.doesNotMatch(csp, /i\.scdn\.co/);
   assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
 
-  for (const [assetPath, type] of [
+  const expectedAssets: ReadonlyArray<readonly [string, RegExp]> = [
     ['/assets/terminal.css', /text\/css/],
     ['/assets/terminal.js', /javascript/],
     ['/assets/terminal-boot.js', /javascript/],
@@ -344,7 +446,9 @@ test('static pages and security headers are served', async () => {
     ['/assets/fonts.css', /text\/css/],
     ['/assets/fonts/inter-latin.woff2', /font\/woff2/],
     ['/assets/fonts/jetbrains-mono-latin.woff2', /font\/woff2/]
-  ]) {
+  ];
+
+  for (const [assetPath, type] of expectedAssets) {
     const asset = await fetch(`${base}${assetPath}`);
     assert.equal(asset.status, 200, assetPath);
     assert.match(asset.headers.get('content-type') || '', type, assetPath);
@@ -373,6 +477,9 @@ test('static pages and security headers are served', async () => {
   assert.equal(css.status, 200);
   assert.match(css.headers.get('content-type') || '', /text\/css/);
 
-  const missing = await fetch(`${base}/assets/../server.js`);
-  assert.equal(missing.status, 404);
+  const traversalTs = await fetch(`${base}/assets/../server.ts`);
+  assert.equal(traversalTs.status, 404);
+
+  const traversalJs = await fetch(`${base}/assets/../server.js`);
+  assert.equal(traversalJs.status, 404);
 });

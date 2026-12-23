@@ -1,23 +1,33 @@
-'use strict';
 /**
  * Build step: turn demo/index.html into the backend homepage.
  * Source stays untouched; output goes to public/.
  */
-const fs = require('node:fs');
-const path = require('node:path');
-const crypto = require('node:crypto');
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
-const SRC = path.resolve(__dirname, '..', 'demo', 'index.html');
-const PUBLIC = path.resolve(__dirname, '..', 'public');
+const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const SRC = path.resolve(CURRENT_DIR, '..', 'demo', 'index.html');
+const PUBLIC = path.resolve(CURRENT_DIR, '..', 'public');
 
-const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const sha = (s: string): string =>
+  crypto.createHash('sha256').update(s).digest('hex');
 const raw = fs.readFileSync(SRC, 'utf8');
 console.log('source sha256:', sha(raw));
-if (raw.includes('\r\n')) console.log('source has CRLF; normalising to LF for output');
+if (raw.includes('\r\n')) {
+  console.log('source has CRLF; normalising to LF for output');
+}
 
 const src = raw.replace(/\r\n/g, '\n');
 
-function rep(s, oldStr, newStr, label, expected = 1) {
+function rep(
+  s: string,
+  oldStr: string,
+  newStr: string,
+  label: string,
+  expected = 1
+): string {
   const count = s.split(oldStr).length - 1;
   if (count !== expected) {
     throw new Error(`[${label}] expected ${expected} occurrence(s), found ${count}`);
@@ -29,13 +39,25 @@ function rep(s, oldStr, newStr, label, expected = 1) {
 /* Extract blocks from source                                           */
 /* ------------------------------------------------------------------ */
 const styleMatch = /<style>([\s\S]*?)<\/style>/.exec(src);
-if (!styleMatch) throw new Error('style block missing');
+if (!styleMatch || styleMatch[1] === undefined) {
+  throw new Error('style block missing');
+}
 const cssRaw = styleMatch[1];
 
 const scriptMatches = [...src.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-if (scriptMatches.length !== 2) throw new Error('expected 2 inline scripts, got ' + scriptMatches.length);
-const bootJs = scriptMatches[0][1];
-const mainJsRaw = scriptMatches[1][1];
+const bootMatch = scriptMatches[0];
+const mainMatch = scriptMatches[1];
+if (
+  scriptMatches.length !== 2 ||
+  !bootMatch ||
+  bootMatch[1] === undefined ||
+  !mainMatch ||
+  mainMatch[1] === undefined
+) {
+  throw new Error('expected 2 inline scripts, got ' + scriptMatches.length);
+}
+const bootJs = bootMatch[1];
+const mainJsRaw = mainMatch[1];
 
 /* ------------------------------------------------------------------ */
 /* HTML                                                                 */
@@ -106,8 +128,8 @@ html = rep(
 );
 
 /* Inline scripts -> external files */
-html = rep(html, scriptMatches[0][0], '<script src="/assets/terminal-boot.js"></script>', 'html: boot script tag');
-html = rep(html, scriptMatches[1][0], '<script src="/assets/terminal.js"></script>', 'html: main script tag');
+html = rep(html, bootMatch[0], '<script src="/assets/terminal-boot.js"></script>', 'html: boot script tag');
+html = rep(html, mainMatch[0], '<script src="/assets/terminal.js"></script>', 'html: main script tag');
 
 const leftoverInlineStyles = (html.match(/style="/g) || []).length;
 const leftoverInlineHandlers = (html.match(/\son[a-z]+="/g) || []).length;
@@ -115,7 +137,7 @@ console.log('html leftover style attrs:', leftoverInlineStyles, 'inline handlers
 if (leftoverInlineStyles || leftoverInlineHandlers) throw new Error('inline attributes remain in HTML');
 
 /* CSP: font hosts are local; zero Spotify image hosts or CDN links */
-const badHtmlHosts = ['fonts.googleapis', 'fonts.gstatic', 'cdn.jsdelivr', 'qrserver', 'i.scdn.co'];
+const badHtmlHosts: readonly string[] = ['fonts.googleapis', 'fonts.gstatic', 'cdn.jsdelivr', 'qrserver', 'i.scdn.co'];
 for (const host of badHtmlHosts) {
   if (html.includes(host)) throw new Error('unexpected external dependency in homepage HTML: ' + host);
 }
@@ -446,7 +468,8 @@ const badInlineStyle = (js.match(/style="/g) || []).length;
 const badInlineHandler = (js.match(/\son[a-z]+="/g) || []).length;
 console.log('terminal.js leftover style attrs:', badInlineStyle, 'inline handlers:', badInlineHandler);
 if (badInlineStyle || badInlineHandler) throw new Error('inline attributes remain in terminal.js');
-for (const forbidden of ['cdn.jsdelivr.net', 'fonts.googleapis', 'i.scdn.co']) {
+const badJsDeps: readonly string[] = ['cdn.jsdelivr.net', 'fonts.googleapis', 'i.scdn.co'];
+for (const forbidden of badJsDeps) {
   if (js.includes(forbidden)) throw new Error('unexpected external dependency in terminal.js: ' + forbidden);
 }
 

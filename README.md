@@ -4,7 +4,7 @@ Repository for **UG Market**, a transparent, provenance-backed Nigerian undergro
 
 It contains two runnable tracks plus Gate 1 compliance and research deliverables:
 
-1. **Phase 0 Local Prototype (repo root)** — zero-dependency Node.js + SQLite backend serving the **UG Market Data Terminal** homepage at `/`, artist application intake at `/apply`, protected admin review console at `/admin`, and a public JSON API backed by **8 clearly labelled synthetic Nigerian underground / Alté demo artists** (`synthetic-demo`, zero real artist metrics).
+1. **Phase 0 Local Prototype (repo root)** — zero-dependency TypeScript + Node.js 22 + SQLite backend (native `--experimental-strip-types`) serving the **UG Market Data Terminal** homepage at `/`, artist application intake at `/apply`, protected admin review console at `/admin`, and a public JSON API backed by **8 clearly labelled synthetic Nigerian underground / Alté demo artists** (`synthetic-demo`, zero real artist metrics).
 2. **Phase 2 Option A Platform ([`apps/web/`](apps/web/README.md))** — Next.js 15 + TypeScript 5 + Drizzle ORM + PostgreSQL modular monolith implementing the 25-table domain schema, **UG Signal Score v1.0** (Launch Choice B provisional rules), dual-path rights-gated adapters, Cloudflare R2 private evidence uploads, MFA-enforced admin endpoints, and idempotent outbox worker.
 
 > **Docs & artifacts:**
@@ -37,7 +37,7 @@ npm start
 Or directly:
 
 ```bash
-node --disable-warning=ExperimentalWarning server.js
+node --disable-warning=ExperimentalWarning --experimental-strip-types server.ts
 ```
 
 On Windows, you can also double-click `Start Backend.bat`.
@@ -51,7 +51,7 @@ Then open:
 
 The homepage footer links to Artist intake, Admin and API status. The standalone
 single-file demo is preserved at [`demo/index.html`](demo/index.html);
-[`scripts/build-terminal.js`](scripts/build-terminal.js) converts it into the
+[`scripts/build-terminal.ts`](scripts/build-terminal.ts) (`npm run build:terminal`) converts it into the
 CSP-safe homepage assets in `public/`.
 
 To stop the server, press `Ctrl+C` in the terminal window or close the window.
@@ -267,8 +267,8 @@ npm test
 Run each track individually:
 
 ```bash
-# Phase 0 local backend & CSP tests (11 tests)
-node --disable-warning=ExperimentalWarning --test test/api.test.js
+# Phase 0 local backend & CSP tests (11 tests, Node 22 native TS)
+node --disable-warning=ExperimentalWarning --experimental-strip-types --test test/api.test.ts
 
 # Phase 2 domain, adapter, validation & auth unit tests (16 tests, Node 22 native TS)
 npm --prefix apps/web test
@@ -283,25 +283,26 @@ silenced by the npm scripts.
 
 ```text
 Amplify/
-  server.js                    Phase 0 entry point
+  server.ts                    Phase 0 entry point (TypeScript)
+  tsconfig.json                strict Node 22 erasable-TS config for root backend/scripts/tests
   src/
-    db.js                      SQLite schema, 8 synthetic demo artists, and queries
-    server.js                  HTTP server, routes, validation, strict CSP, bearer auth
+    db.ts                      SQLite schema, 8 synthetic demo artists, and queries
+    server.ts                  HTTP server, routes, validation, strict CSP, bearer auth
   public/
     index.html                 public homepage (UG Market Data Terminal)
     apply.html                 artist application form
     admin.html                 admin review console
     assets/
-      terminal.css, terminal.js, terminal-boot.js   homepage styles and logic
+      terminal.css, terminal.js, terminal-boot.js   homepage styles and logic (browser static JS)
       fonts.css, fonts/        self-hosted Inter + JetBrains Mono (OFL)
       chart.umd.min.js         Chart.js 4.6.1 (MIT), vendored locally
-      styles.css, apply.js, admin.js   intake + admin pages
+      styles.css, apply.js, admin.js   intake + admin pages (browser static JS)
   demo/
     index.html                 standalone single-file synthetic shareable demo
   scripts/
-    build-terminal.js          rebuilds public/ homepage assets from demo/index.html
+    build-terminal.ts          rebuilds public/ homepage assets from demo/index.html
   test/
-    api.test.js                Phase 0 automated API, synthetic hygiene & CSP tests (11)
+    api.test.ts                Phase 0 automated API, synthetic hygiene & CSP tests (11)
   apps/
     web/                       Phase 2 Option A Next.js 15 + TypeScript + Drizzle + Postgres
       package.json, tsconfig.json, next.config.ts, drizzle.config.ts, vercel.json, railway.json

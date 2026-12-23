@@ -1,18 +1,200 @@
-'use strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+export const SYNTHETIC_DEMO_DATE = '2026-12-15';
+export const SYNTHETIC_DATA_SOURCE = 'synthetic-demo';
 
-const SYNTHETIC_DEMO_DATE = '2026-12-15';
-const SYNTHETIC_DATA_SOURCE = 'synthetic-demo';
+export interface SeedArtist {
+  slug: string;
+  name: string;
+  genre: string;
+  location: string;
+  spotifyId: string;
+  listeners: number;
+  followers: number;
+  topTrack: string;
+  topStreams: number;
+}
+
+export type ArtistStatus = 'approved' | 'hidden';
+export type ArtistSource = 'seed' | 'intake';
+export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
+export type DataMode = 'synthetic-demo' | 'synthetic-demo+intake' | 'live';
+export type StoreErrorCode = 'not_found' | 'already_reviewed' | 'already_listed';
+
+export interface StoreError extends Error {
+  code: StoreErrorCode;
+}
+
+export interface Artist {
+  id: number;
+  slug: string;
+  name: string;
+  genre: string;
+  location: string;
+  spotifyId: string | null;
+  spotifyUrl: string | null;
+  imageUrl: string | null;
+  monthlyListeners: number;
+  followers: number;
+  topTrack: string | null;
+  topTrackStreams: number;
+  dataSource: string;
+  metricsSource: string;
+  metricsDate: string | null;
+  verified: boolean;
+  isSynthetic: boolean;
+  status: ArtistStatus;
+  source: ArtistSource;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Application {
+  id: number;
+  reference: string;
+  artistName: string;
+  email: string;
+  phone: string | null;
+  city: string | null;
+  genre: string | null;
+  spotifyUrl: string;
+  spotifyId: string;
+  monthlyListeners: number | null;
+  socials: string | null;
+  bio: string | null;
+  consent: boolean;
+  status: ApplicationStatus;
+  adminNote: string | null;
+  reviewedAt: string | null;
+  artistId: number | null;
+  artistSlug: string | null;
+  createdAt: string;
+}
+
+export interface ApplicationInput {
+  artistName: string;
+  email: string;
+  phone: string;
+  city: string;
+  genre: string;
+  spotifyUrl: string;
+  spotifyId: string;
+  monthlyListeners: number | null;
+  socials: string;
+  bio: string;
+  consent: boolean;
+}
+
+export interface ApplicationCounts {
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface PublicStats {
+  artists: number;
+  verifiedArtists: number;
+  syntheticArtists: number;
+  selfReportedArtists: number;
+  verifiedMonthlyListeners: number;
+  syntheticMonthlyListeners: number;
+  selfReportedMonthlyListeners: number;
+  totalMonthlyListeners: number;
+  latestMetricsDate: string | null;
+  dataMode: DataMode;
+}
+
+export interface OpenDatabaseResult {
+  db: DatabaseSync;
+  dbPath: string;
+}
+
+export interface ApprovalResult {
+  application: Application;
+  artist: Artist;
+}
+
+interface UserVersionRow {
+  user_version?: number | bigint;
+}
+
+interface TableInfoRow {
+  name: string;
+}
+
+interface CountRow {
+  n: number | bigint;
+}
+
+interface StatusCountRow {
+  status: string;
+  n: number | bigint;
+}
+
+interface ArtistRow {
+  id: number | bigint;
+  slug: string;
+  name: string;
+  genre: string;
+  location: string;
+  spotify_id: string | null;
+  spotify_url: string | null;
+  image_url: string | null;
+  monthly_listeners: number | bigint;
+  followers: number | bigint;
+  top_track: string | null;
+  top_track_streams: number | bigint;
+  data_source: string | null;
+  metrics_source: string;
+  metrics_date: string | null;
+  verified: number | bigint;
+  status: ArtistStatus;
+  source: ArtistSource;
+  created_at: string;
+  updated_at: string;
+}
+
+interface ApplicationRow {
+  id: number | bigint;
+  artist_name: string;
+  email: string;
+  phone: string | null;
+  city: string | null;
+  genre: string | null;
+  spotify_url: string;
+  spotify_id: string;
+  monthly_listeners: number | bigint | null;
+  socials: string | null;
+  bio: string | null;
+  consent: number | bigint;
+  status: ApplicationStatus;
+  admin_note: string | null;
+  reviewed_at: string | null;
+  artist_id: number | bigint | null;
+  artist_slug?: string | null;
+  created_at: string;
+}
+
+interface PublicStatsRow {
+  artists: number | bigint;
+  verified_artists: number | bigint;
+  synthetic_artists: number | bigint;
+  self_reported_artists: number | bigint;
+  verified_listeners: number | bigint;
+  synthetic_listeners: number | bigint;
+  self_reported_listeners: number | bigint;
+  total_listeners: number | bigint;
+  latest_verified_date: string | null;
+}
 
 /**
  * Clearly fictional synthetic Nigerian underground / Alté demo artists
  * seeded for the UG Market Phase 0 demo.
  * Zero real artist profiles, streaming snapshots, or third-party photos.
  */
-const SEED_ARTISTS = [
+export const SEED_ARTISTS: SeedArtist[] = [
   {
     slug: 'kolavibe',
     name: 'KolaVibe',
@@ -103,17 +285,17 @@ const SEED_ARTISTS = [
   }
 ];
 
-function nowIso() {
+function nowIso(): string {
   return new Date().toISOString();
 }
 
-function storeError(code, message) {
-  const error = new Error(message);
+function storeError(code: StoreErrorCode, message: string): StoreError {
+  const error = new Error(message) as StoreError;
   error.code = code;
   return error;
 }
 
-function slugify(value) {
+export function slugify(value: unknown): string {
   const base = String(value || '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -126,9 +308,11 @@ function slugify(value) {
   return base || 'artist';
 }
 
-function migrate(db) {
-  const row = db.prepare('PRAGMA user_version').get();
-  const version = Number(row.user_version || 0);
+function migrate(db: DatabaseSync): void {
+  const row = db.prepare('PRAGMA user_version').get() as unknown as
+    | UserVersionRow
+    | undefined;
+  const version = Number(row?.user_version || 0);
   if (version > 2) {
     throw new Error(
       `This database was created by a newer version of UG Market (schema ${version}).`
@@ -201,9 +385,10 @@ function migrate(db) {
     return;
   }
   if (version < 2) {
-    const columns = new Set(
-      db.prepare('PRAGMA table_info(artists)').all().map((c) => c.name)
-    );
+    const infoRows = db
+      .prepare('PRAGMA table_info(artists)')
+      .all() as unknown as TableInfoRow[];
+    const columns = new Set(infoRows.map((c) => c.name));
     db.exec('BEGIN;');
     try {
       if (!columns.has('data_source')) {
@@ -225,7 +410,7 @@ function migrate(db) {
         verified = 0;
       `);
       db.exec('COMMIT;');
-    } catch (error) {
+    } catch (error: unknown) {
       db.exec('ROLLBACK;');
       throw error;
     }
@@ -233,9 +418,11 @@ function migrate(db) {
   }
 }
 
-function seed(db) {
-  const row = db.prepare('SELECT COUNT(*) AS n FROM artists').get();
-  if (Number(row.n) > 0) return;
+function seed(db: DatabaseSync): void {
+  const row = db.prepare('SELECT COUNT(*) AS n FROM artists').get() as unknown as
+    | CountRow
+    | undefined;
+  if (Number(row?.n ?? 0) > 0) return;
 
   const insert = db.prepare(`
     INSERT INTO artists (
@@ -273,13 +460,13 @@ function seed(db) {
       );
     }
     db.exec('COMMIT');
-  } catch (error) {
+  } catch (error: unknown) {
     db.exec('ROLLBACK');
     throw error;
   }
 }
 
-function openDatabase(dataDir) {
+export function openDatabase(dataDir: string): OpenDatabaseResult {
   fs.mkdirSync(dataDir, { recursive: true });
   const dbPath = path.join(dataDir, 'ugmarket.db');
   const db = new DatabaseSync(dbPath);
@@ -290,8 +477,7 @@ function openDatabase(dataDir) {
   return { db, dbPath };
 }
 
-function mapArtist(row) {
-  if (!row) return null;
+function mapArtistRow(row: ArtistRow): Artist {
   const dataSource = row.data_source || row.metrics_source || 'self-reported';
   const isSynthetic = dataSource === SYNTHETIC_DATA_SOURCE;
   const verified =
@@ -323,8 +509,11 @@ function mapArtist(row) {
   };
 }
 
-function mapApplication(row) {
-  if (!row) return null;
+function mapArtist(row: ArtistRow | undefined): Artist | null {
+  return row ? mapArtistRow(row) : null;
+}
+
+function mapApplicationRow(row: ApplicationRow): Application {
   return {
     id: Number(row.id),
     reference: `UG-${String(row.id).padStart(5, '0')}`,
@@ -349,32 +538,39 @@ function mapApplication(row) {
   };
 }
 
-function listArtists(db) {
-  return db
+function mapApplication(row: ApplicationRow | undefined): Application | null {
+  return row ? mapApplicationRow(row) : null;
+}
+
+export function listArtists(db: DatabaseSync): Artist[] {
+  const rows = db
     .prepare(`
       SELECT * FROM artists
       WHERE status = 'approved'
       ORDER BY monthly_listeners DESC, name COLLATE NOCASE ASC
     `)
-    .all()
-    .map(mapArtist);
+    .all() as unknown as ArtistRow[];
+  return rows.map(mapArtistRow);
 }
 
-function getArtistBySlug(db, slug) {
-  return mapArtist(
-    db
-      .prepare("SELECT * FROM artists WHERE slug = ? AND status = 'approved'")
-      .get(slug)
-  );
+export function getArtistBySlug(db: DatabaseSync, slug: string): Artist | null {
+  const row = db
+    .prepare("SELECT * FROM artists WHERE slug = ? AND status = 'approved'")
+    .get(slug) as unknown as ArtistRow | undefined;
+  return mapArtist(row);
 }
 
-function getArtistBySpotifyId(db, spotifyId) {
-  return mapArtist(
-    db.prepare('SELECT * FROM artists WHERE spotify_id = ?').get(spotifyId)
-  );
+export function getArtistBySpotifyId(
+  db: DatabaseSync,
+  spotifyId: string
+): Artist | null {
+  const row = db
+    .prepare('SELECT * FROM artists WHERE spotify_id = ?')
+    .get(spotifyId) as unknown as ArtistRow | undefined;
+  return mapArtist(row);
 }
 
-function getPublicStats(db) {
+export function getPublicStats(db: DatabaseSync): PublicStats {
   const row = db
     .prepare(`
       SELECT
@@ -404,22 +600,22 @@ function getPublicStats(db) {
       FROM artists
       WHERE status = 'approved'
     `)
-    .get();
+    .get() as unknown as PublicStatsRow | undefined;
 
-  const verifiedArtists = Number(row.verified_artists);
-  const syntheticArtists = Number(row.synthetic_artists);
-  const selfReportedArtists = Number(row.self_reported_artists);
+  const verifiedArtists = Number(row?.verified_artists ?? 0);
+  const syntheticArtists = Number(row?.synthetic_artists ?? 0);
+  const selfReportedArtists = Number(row?.self_reported_artists ?? 0);
 
   return {
-    artists: Number(row.artists),
+    artists: Number(row?.artists ?? 0),
     verifiedArtists,
     syntheticArtists,
     selfReportedArtists,
-    verifiedMonthlyListeners: Number(row.verified_listeners),
-    syntheticMonthlyListeners: Number(row.synthetic_listeners),
-    selfReportedMonthlyListeners: Number(row.self_reported_listeners),
-    totalMonthlyListeners: Number(row.total_listeners),
-    latestMetricsDate: row.latest_verified_date || null,
+    verifiedMonthlyListeners: Number(row?.verified_listeners ?? 0),
+    syntheticMonthlyListeners: Number(row?.synthetic_listeners ?? 0),
+    selfReportedMonthlyListeners: Number(row?.self_reported_listeners ?? 0),
+    totalMonthlyListeners: Number(row?.total_listeners ?? 0),
+    latestMetricsDate: row?.latest_verified_date || null,
     dataMode:
       verifiedArtists === 0 && syntheticArtists > 0
         ? selfReportedArtists > 0
@@ -429,15 +625,22 @@ function getPublicStats(db) {
   };
 }
 
-function findPendingApplicationBySpotifyId(db, spotifyId) {
-  return db
+export function findPendingApplicationBySpotifyId(
+  db: DatabaseSync,
+  spotifyId: string
+): Application | null {
+  const row = db
     .prepare(
       "SELECT * FROM applications WHERE spotify_id = ? AND status = 'pending' LIMIT 1"
     )
-    .get(spotifyId);
+    .get(spotifyId) as unknown as ApplicationRow | undefined;
+  return mapApplication(row);
 }
 
-function createApplication(db, data) {
+export function createApplication(
+  db: DatabaseSync,
+  data: ApplicationInput
+): Application {
   const info = db
     .prepare(`
       INSERT INTO applications (
@@ -460,15 +663,21 @@ function createApplication(db, data) {
       nowIso()
     );
 
-  return mapApplication(
-    db
-      .prepare('SELECT * FROM applications WHERE id = ?')
-      .get(Number(info.lastInsertRowid))
-  );
+  const row = db
+    .prepare('SELECT * FROM applications WHERE id = ?')
+    .get(Number(info.lastInsertRowid)) as unknown as ApplicationRow | undefined;
+  const created = mapApplication(row);
+  if (!created) {
+    throw new Error('Failed to load newly created application.');
+  }
+  return created;
 }
 
-function listApplications(db, status) {
-  const params = [];
+export function listApplications(
+  db: DatabaseSync,
+  status: ApplicationStatus | null
+): Application[] {
+  const params: string[] = [];
   let sql = `
     SELECT applications.*, artists.slug AS artist_slug
     FROM applications
@@ -479,34 +688,43 @@ function listApplications(db, status) {
     params.push(status);
   }
   sql += ' ORDER BY applications.created_at DESC, applications.id DESC';
-  return db.prepare(sql).all(...params).map(mapApplication);
+  const rows = db.prepare(sql).all(...params) as unknown as ApplicationRow[];
+  return rows.map(mapApplicationRow);
 }
 
-function applicationCounts(db) {
-  const counts = { pending: 0, approved: 0, rejected: 0 };
+export function applicationCounts(db: DatabaseSync): ApplicationCounts {
+  const counts: ApplicationCounts = { pending: 0, approved: 0, rejected: 0 };
   const rows = db
     .prepare('SELECT status, COUNT(*) AS n FROM applications GROUP BY status')
-    .all();
+    .all() as unknown as StatusCountRow[];
   for (const row of rows) {
-    if (row.status in counts) counts[row.status] = Number(row.n);
+    if (
+      row.status === 'pending' ||
+      row.status === 'approved' ||
+      row.status === 'rejected'
+    ) {
+      counts[row.status] = Number(row.n);
+    }
   }
   return counts;
 }
 
-function getApplication(db, id) {
-  return mapApplication(
-    db
-      .prepare(`
-        SELECT applications.*, artists.slug AS artist_slug
-        FROM applications
-        LEFT JOIN artists ON artists.id = applications.artist_id
-        WHERE applications.id = ?
-      `)
-      .get(id)
-  );
+export function getApplication(
+  db: DatabaseSync,
+  id: number
+): Application | null {
+  const row = db
+    .prepare(`
+      SELECT applications.*, artists.slug AS artist_slug
+      FROM applications
+      LEFT JOIN artists ON artists.id = applications.artist_id
+      WHERE applications.id = ?
+    `)
+    .get(id) as unknown as ApplicationRow | undefined;
+  return mapApplication(row);
 }
 
-function uniqueSlug(db, base) {
+function uniqueSlug(db: DatabaseSync, base: string): string {
   const exists = db.prepare('SELECT 1 AS hit FROM artists WHERE slug = ?');
   let slug = base;
   let suffix = 2;
@@ -517,7 +735,11 @@ function uniqueSlug(db, base) {
   return slug;
 }
 
-function approveApplication(db, id, note) {
+export function approveApplication(
+  db: DatabaseSync,
+  id: number,
+  note: string
+): ApprovalResult {
   const application = getApplication(db, id);
   if (!application) {
     throw storeError('not_found', 'Application not found.');
@@ -570,19 +792,29 @@ function approveApplication(db, id, note) {
     `).run(note || null, timestamp, artistId, id);
 
     db.exec('COMMIT');
+    const updatedApplication = getApplication(db, id);
+    const artistRow = db
+      .prepare('SELECT * FROM artists WHERE id = ?')
+      .get(artistId) as unknown as ArtistRow | undefined;
+    const artist = mapArtist(artistRow);
+    if (!updatedApplication || !artist) {
+      throw new Error('Failed to load approved application or artist.');
+    }
     return {
-      application: getApplication(db, id),
-      artist: mapArtist(
-        db.prepare('SELECT * FROM artists WHERE id = ?').get(artistId)
-      )
+      application: updatedApplication,
+      artist
     };
-  } catch (error) {
+  } catch (error: unknown) {
     db.exec('ROLLBACK');
     throw error;
   }
 }
 
-function rejectApplication(db, id, note) {
+export function rejectApplication(
+  db: DatabaseSync,
+  id: number,
+  note: string
+): Application {
   const application = getApplication(db, id);
   if (!application) {
     throw storeError('not_found', 'Application not found.');
@@ -600,24 +832,9 @@ function rejectApplication(db, id, note) {
     WHERE id = ?
   `).run(note || null, nowIso(), id);
 
-  return getApplication(db, id);
+  const updated = getApplication(db, id);
+  if (!updated) {
+    throw new Error('Failed to load rejected application.');
+  }
+  return updated;
 }
-
-module.exports = {
-  SYNTHETIC_DEMO_DATE,
-  SYNTHETIC_DATA_SOURCE,
-  SEED_ARTISTS,
-  openDatabase,
-  listArtists,
-  getArtistBySlug,
-  getArtistBySpotifyId,
-  getPublicStats,
-  findPendingApplicationBySpotifyId,
-  createApplication,
-  listApplications,
-  applicationCounts,
-  getApplication,
-  approveApplication,
-  rejectApplication,
-  slugify
-};

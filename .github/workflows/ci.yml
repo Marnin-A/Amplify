@@ -47,8 +47,27 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Typecheck Phase 0 root backend (TypeScript 5)
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! ./node_modules/.bin/tsc -p ../../tsconfig.json --noEmit 2>&1 | tee /tmp/root-tsc.log; then
+            grep -v '^[[:space:]]*$' /tmp/root-tsc.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          fi
+
       - name: Typecheck (TypeScript 5)
-        run: npm run typecheck
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! npm run typecheck 2>&1 | tee /tmp/tsc.log; then
+            grep -v '^[[:space:]]*$' /tmp/tsc.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          fi
 
       - name: Run Phase 2 domain and adapter tests
         run: npm test

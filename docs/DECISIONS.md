@@ -35,10 +35,11 @@ Per [`BLUEPRINT.md` §14–15](./BLUEPRINT.md), the following items remain open 
 
 ```text
 Amplify/
-  server.js                        entry point for Phase 0/1 local Node.js backend
+  server.ts                        entry point for Phase 0/1 local Node.js TypeScript backend
+  tsconfig.json                    strict Node 22 erasable-TS config for root backend/scripts/tests
   src/
-    db.js                          SQLite schema, synthetic demo seed roster, and queries
-    server.js                      HTTP server, routes, validation, CSP, bearer auth
+    db.ts                          SQLite schema, synthetic demo seed roster, and queries
+    server.ts                      HTTP server, routes, validation, CSP, bearer auth
   public/
     index.html                     connected UG Market Data Terminal homepage (generated)
     apply.html                     artist application form
@@ -52,14 +53,16 @@ Amplify/
       fonts.css                    @font-face declarations for self-hosted fonts
       fonts/                       Inter + JetBrains Mono variable WOFF2 (SIL OFL 1.1)
       styles.css                   intake and admin styles
-      apply.js                     intake form logic
-      admin.js                     admin console logic
+      apply.js                     intake form logic (browser static JS)
+      admin.js                     admin console logic (browser static JS)
   demo/
     index.html                     standalone single-file shareable demo (source for build script)
   scripts/
-    build-terminal.js              reproducible build step from demo/index.html -> public/
+    build-terminal.ts              reproducible build step from demo/index.html -> public/
   test/
-    api.test.js                    11 automated API, validation, auth, and CSP tests
+    api.test.ts                    11 automated API, validation, auth, and CSP tests
+  apps/
+    web/                           Phase 2 Option A Next.js 15 + TypeScript 5 + Drizzle + Postgres
   docs/
     PRD.md                         PRD v1.1 (gamification update; historical baseline)
     BLUEPRINT.md                   17-section system architecture, scoring, rights & roadmap
@@ -71,6 +74,6 @@ Amplify/
       DPO_DESIGNATION.md           NDPA ss.32–33 DPO template & GAID Art. 9 / DPCO CAR checklist
       RIGHTS_REGISTER.md           Rights Register v1 (sources, MetricAdapter gates & seed ruling)
   Start Backend.bat                Windows one-click local launcher
-  package.json                     Node >=22.13 scripts (start, test)
+  package.json                     Node >=22.13 ESM scripts (start, build:terminal, test)
   README.md                        quick start, API reference, and security notes
 ```
