@@ -46,7 +46,7 @@ const STATIC_ROUTES = new Map([
   ['/assets/fonts/jetbrains-mono-latin.woff2', { file: 'assets/fonts/jetbrains-mono-latin.woff2', type: 'font/woff2' }]
 ]);
 const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.scdn.co https://api.qrserver.com; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://api.qrserver.com; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function nowIso() {
   return new Date().toISOString();
@@ -279,6 +279,13 @@ function readJson(req) {
 }
 
 function publicArtist(artist) {
+  const dataSource =
+    artist.dataSource || artist.metricsSource || 'self-reported';
+  const isSynthetic = dataSource === 'synthetic-demo';
+  const verified =
+    Boolean(artist.verified) &&
+    !isSynthetic &&
+    dataSource !== 'self-reported';
   return {
     id: artist.id,
     slug: artist.slug,
@@ -292,9 +299,11 @@ function publicArtist(artist) {
     followers: artist.followers,
     topTrack: artist.topTrack,
     topTrackStreams: artist.topTrackStreams,
+    dataSource,
     metricsSource: artist.metricsSource,
     metricsDate: artist.metricsDate,
-    verified: artist.metricsSource !== 'self-reported'
+    verified,
+    isSynthetic
   };
 }
 
@@ -348,9 +357,10 @@ function createApp(options = {}) {
     if (pathname === '/api') {
       if (!isRead) return methodNotAllowed(res, ['GET']);
       return sendJson(res, 200, {
-        name: 'UG MARKET API',
+        name: 'UG Market API',
         version: '0.1.0',
-        phase: 'artist intake and review',
+        phase: 'artist intake and review (synthetic demo seed)',
+        dataMode: 'synthetic-demo',
         endpoints: {
           health: 'GET /api/health',
           stats: 'GET /api/stats',
@@ -389,10 +399,15 @@ function createApp(options = {}) {
     if (pathname === '/api/artists') {
       if (!isRead) return methodNotAllowed(res, ['GET']);
       const artists = listArtists(db).map(publicArtist);
+      const dataMode = artists.every((a) => a.isSynthetic)
+        ? 'synthetic-demo'
+        : artists.some((a) => a.isSynthetic)
+          ? 'synthetic-demo+intake'
+          : 'live';
       return sendJson(
         res,
         200,
-        { artists, total: artists.length },
+        { artists, total: artists.length, dataMode },
         { 'Access-Control-Allow-Origin': '*' }
       );
     }
@@ -451,7 +466,7 @@ function createApp(options = {}) {
 
       if (getArtistBySpotifyId(db, data.spotifyId)) {
         return sendJson(res, 409, {
-          error: 'This Spotify artist is already listed on UG MARKET.'
+          error: 'This Spotify artist is already listed on UG Market.'
         });
       }
       if (findPendingApplicationBySpotifyId(db, data.spotifyId)) {
@@ -708,7 +723,7 @@ function start() {
     const url = `http://${displayHost}:${actualPort}`;
 
     console.log('');
-    console.log('  UG MARKET - Phase 1 backend');
+    console.log('  UG Market - Phase 0/1 backend (synthetic demo seed)');
     console.log(`  Local     ${url}`);
     console.log(`  Apply     ${url}/apply`);
     console.log(`  Admin     ${url}/admin`);
@@ -732,7 +747,7 @@ function start() {
   const shutdown = () => {
     if (closing) return;
     closing = true;
-    console.log('\nStopping UG MARKET backend...');
+    console.log('\nStopping UG Market backend...');
     app.close().then(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   };

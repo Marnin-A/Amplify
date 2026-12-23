@@ -4,108 +4,102 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const SNAPSHOT_DATE = '2026-12-03';
+const SYNTHETIC_DEMO_DATE = '2026-12-15';
+const SYNTHETIC_DATA_SOURCE = 'synthetic-demo';
 
 /**
- * The verified artists already in the UG MARKET demo.
- * Numbers are the archived Spotify page snapshots captured on 3 Dec 2026.
+ * Clearly fictional synthetic Nigerian underground / Alté demo artists
+ * seeded for the UG Market Phase 0 demo.
+ * Zero real artist profiles, streaming snapshots, or third-party photos.
  */
 const SEED_ARTISTS = [
   {
-    slug: 'scottyolorin',
-    name: 'scottyolorin',
-    genre: 'Hip-hop · Street-hop',
-    location: 'Nigeria',
-    spotifyId: '3CyKLwlqtYmQxNt4cWflKx',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5ebd2f15ec28e3f9abe7933da50',
-    listeners: 810577,
-    followers: 64188,
-    topTrack: 'GLACIER GIRL',
-    topStreams: 8716528
-  },
-  {
-    slug: 'egertton',
-    name: 'Egertton',
-    genre: 'Afrobeats · Punk-rap',
-    location: 'Benin City',
-    spotifyId: '4Hz1UttsadDCW4xA41XKoV',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5eb18bde92e1943afe5484189cf',
-    listeners: 345955,
-    followers: 20608,
-    topTrack: 'MOLADE',
-    topStreams: 2089913
-  },
-  {
-    slug: 'monochrome',
-    name: 'Monochrome',
-    genre: 'Afrobeat · Trap · Amapiano',
-    location: 'Abuja',
-    spotifyId: '5CuyARGesDksvuWHiMQdX2',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5ebcd63dc0c333b36d062bb6cd4',
-    listeners: 471524,
-    followers: 44658,
-    topTrack: 'HOW FAR',
-    topStreams: 31289273
-  },
-  {
-    slug: 'kobilou',
-    name: 'Kobilou',
-    genre: 'Afrobeats · Afro-fusion',
+    slug: 'kolavibe',
+    name: 'KolaVibe',
+    genre: 'Alté · Afro-fusion',
     location: 'Lagos',
-    spotifyId: '2DL38TZNK8x8hxvnxNkQB5',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5eba5cc4e33e731174780247105',
-    listeners: 473899,
-    followers: 53680,
-    topTrack: 'GLACIER GIRL',
-    topStreams: 8716528
+    spotifyId: '0000000000000000000001',
+    listeners: 412800,
+    followers: 38400,
+    topTrack: 'THIRD MAINLAND ECHO',
+    topStreams: 3420000
   },
   {
-    slug: 'luwa-mp4',
-    name: 'Luwa.Mp4',
-    genre: 'Cyber-Phunk · Hip-hop',
+    slug: 'zuri-echo',
+    name: 'Zuri Echo',
+    genre: 'Alté · Synth-R&B',
+    location: 'Abuja',
+    spotifyId: '0000000000000000000002',
+    listeners: 358400,
+    followers: 61200,
+    topTrack: 'HARMATTAN STATIC',
+    topStreams: 4890000
+  },
+  {
+    slug: 'oluwasynth',
+    name: 'OluwaSynth',
+    genre: 'Afro-electronic · Cyber-phunk',
+    location: 'Lagos',
+    spotifyId: '0000000000000000000003',
+    listeners: 294600,
+    followers: 29800,
+    topTrack: 'IKEJA CIRCUIT',
+    topStreams: 2760000
+  },
+  {
+    slug: 'teniola-dusk',
+    name: 'Teniola Dusk',
+    genre: 'Alté · Soul-rap',
     location: 'Ibadan',
-    spotifyId: '6CS6NjMmo93ligNiiZ97LZ',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5eb0d66bf6883bb4b0cb1e70647',
-    listeners: 54413,
-    followers: 9087,
-    topTrack: 'CYK BADDIE',
-    topStreams: 1344409
+    spotifyId: '0000000000000000000004',
+    listeners: 226100,
+    followers: 24900,
+    topTrack: 'BODIJA RAIN',
+    topStreams: 1940000
   },
   {
-    slug: 'zaylevelten',
-    name: 'Zaylevelten',
-    genre: 'Hip-hop · Street rap',
-    location: 'Nigeria',
-    spotifyId: '6eEW31SqGa8zKe3ibfTCdH',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5eb8cb6f41a7b13a707841505ba',
-    listeners: 778497,
-    followers: 187478,
-    topTrack: 'Wuse Tu',
-    topStreams: 17634781
+    slug: 'boma-static',
+    name: 'Boma Static',
+    genre: 'Street-hop · Afro-grime',
+    location: 'Port Harcourt',
+    spotifyId: '0000000000000000000005',
+    listeners: 189500,
+    followers: 15200,
+    topTrack: 'GARDEN CITY FREQUENCY',
+    topStreams: 1510000
   },
   {
-    slug: 'davetheoracle',
-    name: 'DaveTheOracle',
-    genre: 'Hip-hop · Melodic rap',
-    location: 'Nigeria',
-    spotifyId: '5KbCVC6DvprtEp30AA093z',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5ebea5f4b436a2e60b521f49c0c',
-    listeners: 587554,
-    followers: 20700,
-    topTrack: 'GLACIER GIRL',
-    topStreams: 8716528
+    slug: 'nadia-alte',
+    name: 'Nadia Alté',
+    genre: 'Alté · Indie Afro-pop',
+    location: 'Benin City',
+    spotifyId: '0000000000000000000006',
+    listeners: 148200,
+    followers: 21400,
+    topTrack: 'BRONZE HOUR',
+    topStreams: 1280000
   },
   {
-    slug: 'wavestar',
-    name: 'WAVE$TAR',
-    genre: 'Alternative rap · Street-hop',
-    location: 'Nigeria',
-    spotifyId: '35l6bXa97M4hhvQ3e058PZ',
-    imageUrl: 'https://i.scdn.co/image/ab6761610000e5eb7d34e50e32f6894e29414e4f',
-    listeners: 730620,
-    followers: 77487,
-    topTrack: 'Escaladizzy',
-    topStreams: 27688151
+    slug: 'seyi-drift',
+    name: 'Seyi Drift',
+    genre: 'Amapiano-trap · Street-hop',
+    location: 'Enugu',
+    spotifyId: '0000000000000000000007',
+    listeners: 112400,
+    followers: 11800,
+    topTrack: 'COAL CITY NIGHTLINE',
+    topStreams: 865000
+  },
+  {
+    slug: 'dami-pulse',
+    name: 'Dami Pulse',
+    genre: 'Experimental rap · Lo-fi Afro',
+    location: 'Abeokuta',
+    spotifyId: '0000000000000000000008',
+    listeners: 43400,
+    followers: 7900,
+    topTrack: 'OLUMO TAPE 04',
+    topStreams: 410000
   }
 ];
 
@@ -135,9 +129,9 @@ function slugify(value) {
 function migrate(db) {
   const row = db.prepare('PRAGMA user_version').get();
   const version = Number(row.user_version || 0);
-  if (version > 1) {
+  if (version > 2) {
     throw new Error(
-      `This database was created by a newer version of UG MARKET (schema ${version}).`
+      `This database was created by a newer version of UG Market (schema ${version}).`
     );
   }
   if (version < 1) {
@@ -157,8 +151,11 @@ function migrate(db) {
         followers INTEGER NOT NULL DEFAULT 0,
         top_track TEXT,
         top_track_streams INTEGER NOT NULL DEFAULT 0,
+        data_source TEXT NOT NULL DEFAULT 'self-reported',
         metrics_source TEXT NOT NULL DEFAULT 'self-reported',
         metrics_date TEXT,
+        verified INTEGER NOT NULL DEFAULT 0
+          CHECK (verified IN (0, 1)),
         status TEXT NOT NULL DEFAULT 'approved'
           CHECK (status IN ('approved', 'hidden')),
         source TEXT NOT NULL DEFAULT 'seed'
@@ -200,7 +197,39 @@ function migrate(db) {
 
       COMMIT;
     `);
-    db.exec('PRAGMA user_version = 1;');
+    db.exec('PRAGMA user_version = 2;');
+    return;
+  }
+  if (version < 2) {
+    const columns = new Set(
+      db.prepare('PRAGMA table_info(artists)').all().map((c) => c.name)
+    );
+    db.exec('BEGIN;');
+    try {
+      if (!columns.has('data_source')) {
+        db.exec(
+          "ALTER TABLE artists ADD COLUMN data_source TEXT NOT NULL DEFAULT 'self-reported';"
+        );
+      }
+      if (!columns.has('verified')) {
+        db.exec(
+          'ALTER TABLE artists ADD COLUMN verified INTEGER NOT NULL DEFAULT 0;'
+        );
+      }
+      db.exec(`
+        UPDATE artists
+        SET data_source = CASE
+          WHEN source = 'seed' THEN 'synthetic-demo'
+          ELSE COALESCE(metrics_source, 'self-reported')
+        END,
+        verified = 0;
+      `);
+      db.exec('COMMIT;');
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    }
+    db.exec('PRAGMA user_version = 2;');
   }
 }
 
@@ -212,8 +241,9 @@ function seed(db) {
     INSERT INTO artists (
       slug, name, genre, location, spotify_id, spotify_url, image_url,
       monthly_listeners, followers, top_track, top_track_streams,
-      metrics_source, metrics_date, status, source, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      data_source, metrics_source, metrics_date, verified,
+      status, source, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const timestamp = nowIso();
@@ -226,14 +256,16 @@ function seed(db) {
         artist.genre,
         artist.location,
         artist.spotifyId,
-        `https://open.spotify.com/artist/${artist.spotifyId}`,
-        artist.imageUrl,
+        null,
+        null,
         artist.listeners,
         artist.followers,
         artist.topTrack,
         artist.topStreams,
-        'spotify-snapshot',
-        SNAPSHOT_DATE,
+        SYNTHETIC_DATA_SOURCE,
+        SYNTHETIC_DATA_SOURCE,
+        SYNTHETIC_DEMO_DATE,
+        0,
         'approved',
         'seed',
         timestamp,
@@ -260,6 +292,12 @@ function openDatabase(dataDir) {
 
 function mapArtist(row) {
   if (!row) return null;
+  const dataSource = row.data_source || row.metrics_source || 'self-reported';
+  const isSynthetic = dataSource === SYNTHETIC_DATA_SOURCE;
+  const verified =
+    Number(row.verified) === 1 &&
+    !isSynthetic &&
+    dataSource !== 'self-reported';
   return {
     id: Number(row.id),
     slug: row.slug,
@@ -273,8 +311,11 @@ function mapArtist(row) {
     followers: Number(row.followers),
     topTrack: row.top_track,
     topTrackStreams: Number(row.top_track_streams),
+    dataSource,
     metricsSource: row.metrics_source,
     metricsDate: row.metrics_date,
+    verified,
+    isSynthetic,
     status: row.status,
     source: row.source,
     createdAt: row.created_at,
@@ -339,26 +380,52 @@ function getPublicStats(db) {
       SELECT
         COUNT(*) AS artists,
         COALESCE(SUM(
-          CASE WHEN metrics_source <> 'self-reported' THEN 1 ELSE 0 END
+          CASE WHEN verified = 1 AND data_source NOT IN ('synthetic-demo', 'self-reported') THEN 1 ELSE 0 END
         ), 0) AS verified_artists,
         COALESCE(SUM(
-          CASE WHEN metrics_source <> 'self-reported' THEN monthly_listeners ELSE 0 END
+          CASE WHEN data_source = 'synthetic-demo' THEN 1 ELSE 0 END
+        ), 0) AS synthetic_artists,
+        COALESCE(SUM(
+          CASE WHEN data_source = 'self-reported' THEN 1 ELSE 0 END
+        ), 0) AS self_reported_artists,
+        COALESCE(SUM(
+          CASE WHEN verified = 1 AND data_source NOT IN ('synthetic-demo', 'self-reported') THEN monthly_listeners ELSE 0 END
         ), 0) AS verified_listeners,
+        COALESCE(SUM(
+          CASE WHEN data_source = 'synthetic-demo' THEN monthly_listeners ELSE 0 END
+        ), 0) AS synthetic_listeners,
+        COALESCE(SUM(
+          CASE WHEN data_source = 'self-reported' THEN monthly_listeners ELSE 0 END
+        ), 0) AS self_reported_listeners,
         COALESCE(SUM(monthly_listeners), 0) AS total_listeners,
         MAX(
-          CASE WHEN metrics_source <> 'self-reported' THEN metrics_date END
-        ) AS latest_date
+          CASE WHEN verified = 1 AND data_source NOT IN ('synthetic-demo', 'self-reported') THEN metrics_date END
+        ) AS latest_verified_date
       FROM artists
       WHERE status = 'approved'
     `)
     .get();
 
+  const verifiedArtists = Number(row.verified_artists);
+  const syntheticArtists = Number(row.synthetic_artists);
+  const selfReportedArtists = Number(row.self_reported_artists);
+
   return {
     artists: Number(row.artists),
-    verifiedArtists: Number(row.verified_artists),
+    verifiedArtists,
+    syntheticArtists,
+    selfReportedArtists,
     verifiedMonthlyListeners: Number(row.verified_listeners),
+    syntheticMonthlyListeners: Number(row.synthetic_listeners),
+    selfReportedMonthlyListeners: Number(row.self_reported_listeners),
     totalMonthlyListeners: Number(row.total_listeners),
-    latestMetricsDate: row.latest_date || null
+    latestMetricsDate: row.latest_verified_date || null,
+    dataMode:
+      verifiedArtists === 0 && syntheticArtists > 0
+        ? selfReportedArtists > 0
+          ? 'synthetic-demo+intake'
+          : 'synthetic-demo'
+        : 'live'
   };
 }
 
@@ -477,8 +544,10 @@ function approveApplication(db, id, note) {
         INSERT INTO artists (
           slug, name, genre, location, spotify_id, spotify_url, image_url,
           monthly_listeners, followers, top_track, top_track_streams,
-          metrics_source, metrics_date, status, source, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 0, NULL, 0, 'self-reported', NULL,
+          data_source, metrics_source, metrics_date, verified,
+          status, source, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 0, NULL, 0,
+          'self-reported', 'self-reported', NULL, 0,
           'approved', 'intake', ?, ?)
       `)
       .run(
@@ -535,7 +604,9 @@ function rejectApplication(db, id, note) {
 }
 
 module.exports = {
-  SNAPSHOT_DATE,
+  SYNTHETIC_DEMO_DATE,
+  SYNTHETIC_DATA_SOURCE,
+  SEED_ARTISTS,
   openDatabase,
   listArtists,
   getArtistBySlug,

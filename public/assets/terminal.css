@@ -326,20 +326,20 @@
     gap: 9px;
     padding: 10px 12px;
     margin-bottom: 24px;
-    border: 1px solid var(--border);
+    border: 1px solid rgba(250, 204, 21, 0.28);
     border-radius: 8px;
-    background: rgba(74, 222, 128, 0.03);
+    background: rgba(250, 204, 21, 0.04);
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
     line-height: 1.65;
-    color: var(--faint);
+    color: var(--muted);
   }
-  .data-banner b { color: var(--muted); font-weight: 500; }
+  .data-banner b { color: var(--gold); font-weight: 500; }
   .data-banner .db-dot {
     flex-shrink: 0;
     width: 5px; height: 5px;
     border-radius: 50%;
-    background: var(--green);
+    background: var(--gold);
     margin-top: 5px;
   }
 
@@ -1533,16 +1533,74 @@
     .news-track { animation: none !important; transform: none; }
   }
 
-/* ---------- BACKEND LINK ADDITIONS ---------- */
-.label-view-btn{margin:0 0 0 8px;}
-.card-sub.flush{margin-bottom:0;}
-#compareItems{display:flex;flex-wrap:wrap;gap:8px 18px;}
-.nav-cta{white-space:nowrap;}
-.soft{color:var(--faint);font-weight:400;}
-.pf-empty{font-size:12px;color:var(--faint);padding:14px 0;}
-.label-stat-val.green{color:var(--green);}
-.t-avatar.t-initial{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;flex-shrink:0;}
-.sr-flag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;border:1px solid rgba(250,204,21,.35);background:rgba(250,204,21,.08);color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.06em;text-transform:uppercase;line-height:1.5;vertical-align:middle;white-space:nowrap;}
-.num.muted{color:var(--faint);}
-.status.self-reported{color:var(--gold);}
-.status.self-reported::before{animation:none;}
+  /* ---------- MONOGRAMS, PROVENANCE & UTILITY CLASSES ---------- */
+  .label-view-btn { margin: 0 0 0 8px; }
+  .card-sub.flush { margin-bottom: 0; }
+  #compareItems { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .nav-cta { white-space: nowrap; }
+  .soft { color: var(--faint); font-weight: 400; }
+  .pf-empty { font-size: 12px; color: var(--faint); padding: 14px 0; }
+  .label-stat-val.green { color: var(--green); }
+  .t-avatar.t-initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+  .label-img.t-initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .label-src.synthetic { color: var(--gold); cursor: default; }
+  .label-src.synthetic:hover { text-decoration: none; }
+  .syn-flag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(74, 222, 128, 0.3);
+    background: rgba(74, 222, 128, 0.07);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.5;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .sr-flag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    background: rgba(250, 204, 21, 0.08);
+    color: var(--gold);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.5;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .num.muted { color: var(--faint); }
+  .status.self-reported { color: var(--gold); }
+  .status.self-reported::before { animation: none; }

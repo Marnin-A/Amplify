@@ -11,6 +11,19 @@ const { createApp, parseSpotifyArtist } = require('../src/server');
 const ADMIN_TOKEN = 'test-admin-token-123';
 const SPOTIFY_ID = '0123456789abcdefghijkl';
 const SPOTIFY_ID_2 = 'zyxwvutsrqponmlkjihgfe';
+const SYNTHETIC_TOTAL_LISTENERS = 1785400;
+const EXPECTED_SYNTHETIC_ROSTER = [
+  'KolaVibe',
+  'Zuri Echo',
+  'OluwaSynth',
+  'Teniola Dusk',
+  'Boma Static',
+  'Nadia Alté',
+  'Seyi Drift',
+  'Dami Pulse'
+];
+const FORBIDDEN_REAL_CONTENT_RE =
+  /scottyolorin|Egertton|Monochrome|Kobilou|Luwa\.Mp4|Zaylevelten|DaveTheOracle|WAVE\$TAR|3CyKLwlqtYmQxNt4cWflKx|4Hz1UttsadDCW4xA41XKoV|5CuyARGesDksvuWHiMQdX2|2DL38TZNK8x8hxvnxNkQB5|6CS6NjMmo93ligNiiZ97LZ|6eEW31SqGa8zKe3ibfTCdH|5KbCVC6DvprtEp30AA093z|35l6bXa97M4hhvQ3e058PZ|GLACIER GIRL|i\.scdn\.co|4253039|4,253,039|3 Dec 2026|2026-12-03/i;
 
 let app;
 let base;
@@ -87,7 +100,7 @@ test('Spotify artist links are parsed strictly', () => {
   assert.equal(parseSpotifyArtist('not a link'), null);
 });
 
-test('health check and seeded artist data', async () => {
+test('health check and synthetic demo seeded artist data', async () => {
   const health = await jsonRequest('/api/health');
   assert.equal(health.response.status, 200);
   assert.equal(health.data.ok, true);
@@ -95,17 +108,40 @@ test('health check and seeded artist data', async () => {
   const list = await jsonRequest('/api/artists');
   assert.equal(list.response.status, 200);
   assert.equal(list.data.total, 8);
-  assert.equal(list.data.artists[0].name, 'scottyolorin');
+  assert.equal(list.data.dataMode, 'synthetic-demo');
+  assert.deepEqual(
+    list.data.artists.map((artist) => artist.name),
+    EXPECTED_SYNTHETIC_ROSTER
+  );
   assert.equal(
     list.data.artists.reduce((sum, artist) => sum + artist.monthlyListeners, 0),
-    4253039
+    SYNTHETIC_TOTAL_LISTENERS
   );
+
+  for (const artist of list.data.artists) {
+    assert.equal(artist.verified, false, `${artist.name} must not be verified`);
+    assert.equal(artist.isSynthetic, true, `${artist.name} must be marked synthetic`);
+    assert.equal(artist.dataSource, 'synthetic-demo');
+    assert.equal(artist.metricsSource, 'synthetic-demo');
+    assert.match(artist.spotifyId, /^0{21}[1-8]$/);
+    assert.equal(artist.spotifyUrl, null);
+    assert.equal(artist.imageUrl, null);
+  }
+
+  assert.doesNotMatch(JSON.stringify(list.data), FORBIDDEN_REAL_CONTENT_RE);
 
   const stats = await jsonRequest('/api/stats');
   assert.equal(stats.response.status, 200);
   assert.equal(stats.data.artists, 8);
-  assert.equal(stats.data.verifiedMonthlyListeners, 4253039);
-  assert.equal(stats.data.latestMetricsDate, '2026-12-03');
+  assert.equal(stats.data.verifiedArtists, 0);
+  assert.equal(stats.data.syntheticArtists, 8);
+  assert.equal(stats.data.selfReportedArtists, 0);
+  assert.equal(stats.data.verifiedMonthlyListeners, 0);
+  assert.equal(stats.data.syntheticMonthlyListeners, SYNTHETIC_TOTAL_LISTENERS);
+  assert.equal(stats.data.totalMonthlyListeners, SYNTHETIC_TOTAL_LISTENERS);
+  assert.equal(stats.data.latestMetricsDate, null);
+  assert.equal(stats.data.snapshotDate, null);
+  assert.equal(stats.data.dataMode, 'synthetic-demo');
 });
 
 test('invalid applications are rejected with field errors', async () => {
@@ -174,23 +210,38 @@ test('approving an application adds a self-reported artist', async () => {
   );
   assert.equal(response.status, 200);
   assert.equal(data.artist.slug, 'test-artist');
+  assert.equal(data.artist.dataSource, 'self-reported');
   assert.equal(data.artist.metricsSource, 'self-reported');
+  assert.equal(data.artist.verified, false);
+  assert.equal(data.artist.isSynthetic, false);
   assert.equal(data.application.status, 'approved');
   assert.equal(data.application.adminNote, 'Checked manually.');
 
   const list = await jsonRequest('/api/artists');
   assert.equal(list.data.total, 9);
+  assert.equal(list.data.dataMode, 'synthetic-demo+intake');
   const listed = list.data.artists.find(
     (artist) => artist.slug === 'test-artist'
   );
   assert.ok(listed);
   assert.equal(listed.verified, false);
+  assert.equal(listed.isSynthetic, false);
+  assert.equal(listed.dataSource, 'self-reported');
   assert.equal(listed.monthlyListeners, 12345);
 
   const stats = await jsonRequest('/api/stats');
   assert.equal(stats.data.artists, 9);
-  assert.equal(stats.data.verifiedMonthlyListeners, 4253039);
-  assert.equal(stats.data.totalMonthlyListeners, 4265384);
+  assert.equal(stats.data.verifiedArtists, 0);
+  assert.equal(stats.data.syntheticArtists, 8);
+  assert.equal(stats.data.selfReportedArtists, 1);
+  assert.equal(stats.data.verifiedMonthlyListeners, 0);
+  assert.equal(stats.data.syntheticMonthlyListeners, SYNTHETIC_TOTAL_LISTENERS);
+  assert.equal(stats.data.selfReportedMonthlyListeners, 12345);
+  assert.equal(
+    stats.data.totalMonthlyListeners,
+    SYNTHETIC_TOTAL_LISTENERS + 12345
+  );
+  assert.equal(stats.data.latestMetricsDate, null);
 });
 
 test('reviewing the same application twice is blocked', async () => {
@@ -266,17 +317,26 @@ test('static pages and security headers are served', async () => {
   assert.equal(home.status, 200);
   const html = await home.text();
   assert.match(html, /UG MARKET/);
+  assert.match(html, /SYNTHETIC DEMO DATA — UG Market/);
   assert.match(html, /href="\/apply"/);
   assert.match(html, /href="\/admin"/);
   assert.match(html, /src="\/assets\/terminal\.js"/);
-  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr/);
+  assert.doesNotMatch(
+    html,
+    /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|Spotify verified|thefader\.com|musicmetricsvault/i
+  );
+  assert.doesNotMatch(html, FORBIDDEN_REAL_CONTENT_RE);
+  assert.doesNotMatch(html, /style="/);
+  assert.doesNotMatch(html, /\son[a-z]+="/);
+
   const csp = home.headers.get('content-security-policy') || '';
   assert.match(csp, /default-src 'none'/);
   assert.match(csp, /script-src 'self'/);
   assert.match(csp, /img-src [^;]*https:\/\/api\.qrserver\.com/);
+  assert.doesNotMatch(csp, /i\.scdn\.co/);
   assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
 
-  for (const [path, type] of [
+  for (const [assetPath, type] of [
     ['/assets/terminal.css', /text\/css/],
     ['/assets/terminal.js', /javascript/],
     ['/assets/terminal-boot.js', /javascript/],
@@ -285,9 +345,17 @@ test('static pages and security headers are served', async () => {
     ['/assets/fonts/inter-latin.woff2', /font\/woff2/],
     ['/assets/fonts/jetbrains-mono-latin.woff2', /font\/woff2/]
   ]) {
-    const asset = await fetch(`${base}${path}`);
-    assert.equal(asset.status, 200, path);
-    assert.match(asset.headers.get('content-type') || '', type, path);
+    const asset = await fetch(`${base}${assetPath}`);
+    assert.equal(asset.status, 200, assetPath);
+    assert.match(asset.headers.get('content-type') || '', type, assetPath);
+    if (assetPath === '/assets/terminal.js') {
+      const terminalJs = await asset.text();
+      assert.match(terminalJs, /synthetic-demo/);
+      assert.match(terminalJs, /KolaVibe/);
+      assert.doesNotMatch(terminalJs, FORBIDDEN_REAL_CONTENT_RE);
+      assert.doesNotMatch(terminalJs, /style="/);
+      assert.doesNotMatch(terminalJs, /\son[a-z]+="/);
+    }
   }
 
   const removed = await fetch(`${base}/assets/home.js`);
