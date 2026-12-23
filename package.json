@@ -2,11 +2,13 @@
   "name": "ug-market-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Phase 1 backend for UG MARKET: artist applications, admin review, and a public artist API.",
-  "main": "server.js",
+  "type": "module",
+  "description": "Phase 0/1 TypeScript backend for UG Market: artist applications, admin review, and a public artist API.",
+  "main": "server.ts",
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test"
+    "start": "node --disable-warning=ExperimentalWarning --experimental-strip-types server.ts",
+    "build:terminal": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/build-terminal.ts",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test"
   },
   "engines": {
     "node": ">=22.13"

@@ -118,11 +118,13 @@ Define the shared adapter interface from `BLUEPRINT.md` §7.4 so adding a licens
 
 ---
 
-## Inputs Needed From You to Close Gate 1
+## Gate 1 Input Status
 
-1. **Hosting region** (e.g., EU / Frankfurt / London / US-East) and target PaaS provider.
-2. **DPO / DPCO & legal contact** for the NDPA DPIA and privacy notice.
-3. **Budget ceilings** (monthly infra + one-off compliance / data-provider pilot).
-4. **Team ownership** (builder, artist-review admin, ops/incident lead).
-5. **Seed-snapshot ruling** (keep 3 Dec 2026 8-artist snapshot public with disclaimers, restrict to admin, or swap for synthetic marketing data).
-6. **Public brand & domain** (`UG MARKET` vs. `Amplify`, primary domain).
+1. **Hosting region** — **Confirmed:** EU region, strictly free plans for now (\$0/month ceiling). See [`docs/HOSTING_FREE_TIER.md`](./HOSTING_FREE_TIER.md).
+2. **DPO / DPCO & legal contact** — **Drafted (pending execution):** [`docs/legal/DPO_DESIGNATION.md`](./legal/DPO_DESIGNATION.md) created; Legal Co-founder serves as interim DPO lead subject to GAID Art. 11(8) review prior to scaling.
+3. **Budget ceilings** — **Confirmed:** Strictly free tiers (\$0/month infra) for launch.
+4. **Team ownership** — **Confirmed (Two founders: 1 Dev, 1 Legal):**
+   - **Dev Co-founder:** Builder Lead & Operations / Incident Tech Lead (code reviews, deployments, security baseline, backups, technical breach containment).
+   - **Legal Co-founder:** Legal & Privacy Lead (NDPA compliance, interim DPO lead, rights register, Artist-Review Compliance Lead; both founders share MFA-protected intake review oversight).
+5. **Seed-snapshot ruling** — **Confirmed:** Use synthetic demo data publicly for now; low/no-cost sourcing roadmap in [`docs/DATA_SOURCING_RESEARCH.md`](./DATA_SOURCING_RESEARCH.md).
+6. **Public brand & domain** — **Brand confirmed:** **UG Market** (`Marnin-A/Amplify`); production domain pending DNS cutover.

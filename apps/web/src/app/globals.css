@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Warm cream parchment canvas & midnight navy ink */
+    --background: 34 55% 91%;
+    --foreground: 217 33% 14%;
+
+    /* Bright warm paper cards */
+    --card: 36 67% 94%;
+    --card-foreground: 217 33% 14%;
+
+    --popover: 36 67% 94%;
+    --popover-foreground: 217 33% 14%;
+
+    /* Vermilion red-orange primary action */
+    --primary: 9 80% 51%;
+    --primary-foreground: 36 67% 94%;
+
+    /* Mint seafoam green secondary block */
+    --secondary: 147 41% 63%;
+    --secondary-foreground: 217 33% 14%;
+
+    /* Soft cream muted surface */
+    --muted: 34 45% 86%;
+    --muted-foreground: 217 24% 30%;
+
+    /* Cobalt poster blue accent */
+    --accent: 208 62% 38%;
+    --accent-foreground: 34 55% 91%;
+
+    /* Vermilion destructive */
+    --destructive: 9 80% 45%;
+    --destructive-foreground: 36 67% 94%;
+
+    /* Midnight navy framing borders */
+    --border: 217 33% 14%;
+    --input: 217 33% 14%;
+    --ring: 208 62% 38%;
+
+    --radius: 0.25rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  body {
+    @apply bg-poster-navy text-poster-navy font-sans antialiased;
+    min-height: 100vh;
+  }
+
+  code {
+    @apply rounded-[2px] border border-poster-navy/25 bg-poster-cream px-1 py-0.5 font-mono text-[0.85em] font-medium text-poster-navy;
+  }
+}
+
+@layer utilities {
+  /* Subtle hand-printed paper grain overlay using inline data URI (CSP img-src 'self' data:) */
+  .poster-grain {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  }
+
+  /* 3D layered display headlines echoing the poster reference */
+  .poster-text-hero {
+    color: #f4e6d4;
+    text-shadow:
+      3px 3px 0px #78c79b,
+      6px 6px 0px #f089a3;
+  }
+
+  .poster-text-block {
+    color: #17202e;
+    text-shadow:
+      2px 2px 0px #f4e6d4,
+      4px 4px 0px #e53b1e;
+  }
+
+  .poster-text-brand {
+    color: #17202e;
+    text-shadow: 2px 2px 0px #f4e6d4;
+  }
+
+  .poster-text-footer {
+    color: #25659e;
+    text-shadow: 2px 2px 0px #0f1621;
+  }
+
+  .poster-text-script {
+    color: #e53b1e;
+    text-shadow: 1.5px 1.5px 0px #f4e6d4;
+  }
+
+  /* Vertical upright side-rail typography */
+  .poster-rail-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 0.16em;
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}

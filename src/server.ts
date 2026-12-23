@@ -1,12 +1,17 @@
-'use strict';
+import http, {
+  type IncomingMessage,
+  type OutgoingHttpHeaders,
+  type Server,
+  type ServerResponse
+} from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { DatabaseSync } from 'node:sqlite';
 
-const http = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
-const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
-
-const {
+import {
   openDatabase,
   listArtists,
   getArtistBySlug,
@@ -17,16 +22,80 @@ const {
   listApplications,
   applicationCounts,
   approveApplication,
-  rejectApplication
-} = require('./db');
+  rejectApplication,
+  type ApplicationInput,
+  type ApplicationStatus,
+  type Artist
+} from './db.ts';
 
-const PROJECT_ROOT = path.join(__dirname, '..');
+const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.join(CURRENT_DIR, '..');
 const PUBLIC_DIR = path.join(PROJECT_ROOT, 'public');
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_NOTE_LENGTH = 500;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const STATIC_ROUTES = new Map([
+interface StaticRoute {
+  file: string;
+  type: string;
+}
+
+export interface HttpError extends Error {
+  statusCode: number;
+  fields?: Record<string, string>;
+  headers?: OutgoingHttpHeaders;
+}
+
+export type TokenInfo =
+  | { token: string; source: 'explicit' | 'env' }
+  | { token: string; source: 'file' | 'generated'; path: string };
+
+export interface SpotifyArtistRef {
+  id: string;
+  url: string;
+}
+
+export interface PublicArtist {
+  id: number;
+  slug: string;
+  name: string;
+  genre: string;
+  location: string;
+  spotifyId: string | null;
+  spotifyUrl: string | null;
+  imageUrl: string | null;
+  monthlyListeners: number;
+  followers: number;
+  topTrack: string | null;
+  topTrackStreams: number;
+  dataSource: string;
+  metricsSource: string;
+  metricsDate: string | null;
+  verified: boolean;
+  isSynthetic: boolean;
+}
+
+export interface CreateAppOptions {
+  dataDir?: string;
+  adminToken?: string;
+  rateLimit?: number;
+}
+
+export interface AppInstance {
+  server: Server;
+  db: DatabaseSync;
+  dbPath: string;
+  adminToken: string;
+  tokenInfo: TokenInfo;
+  dataDir: string;
+  close: () => Promise<void>;
+}
+
+type RateLimitResult =
+  | { allowed: true }
+  | { allowed: false; retryAfter: number };
+
+const STATIC_ROUTES = new Map<string, StaticRoute>([
   ['/', { file: 'index.html', type: 'text/html; charset=utf-8' }],
   ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8' }],
   ['/apply', { file: 'apply.html', type: 'text/html; charset=utf-8' }],
@@ -46,20 +115,37 @@ const STATIC_ROUTES = new Map([
   ['/assets/fonts/jetbrains-mono-latin.woff2', { file: 'assets/fonts/jetbrains-mono-latin.woff2', type: 'font/woff2' }]
 ]);
 const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.scdn.co https://api.qrserver.com; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://api.qrserver.com; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-function nowIso() {
+function nowIso(): string {
   return new Date().toISOString();
 }
 
-function httpError(statusCode, message, fields) {
-  const error = new Error(message);
+function getErrorCode(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const { code } = error as { code: unknown };
+    return typeof code === 'string' ? code : undefined;
+  }
+  return undefined;
+}
+
+function httpError(
+  statusCode: number,
+  message: string,
+  fields?: Record<string, string>
+): HttpError {
+  const error = new Error(message) as HttpError;
   error.statusCode = statusCode;
   if (fields) error.fields = fields;
   return error;
 }
 
-function sendJson(res, statusCode, payload, extraHeaders) {
+function sendJson(
+  res: ServerResponse,
+  statusCode: number,
+  payload: unknown,
+  extraHeaders?: OutgoingHttpHeaders
+): void {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -70,7 +156,12 @@ function sendJson(res, statusCode, payload, extraHeaders) {
   res.end(body);
 }
 
-function sendText(res, statusCode, body, extraHeaders) {
+function sendText(
+  res: ServerResponse,
+  statusCode: number,
+  body: string,
+  extraHeaders?: OutgoingHttpHeaders
+): void {
   res.writeHead(statusCode, {
     'Content-Type': 'text/plain; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
@@ -80,14 +171,14 @@ function sendText(res, statusCode, body, extraHeaders) {
   res.end(body);
 }
 
-function setSecurityHeaders(res) {
+function setSecurityHeaders(res: ServerResponse): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 }
 
-function resolveAdminToken(dataDir, explicitToken) {
+function resolveAdminToken(dataDir: string, explicitToken?: string): TokenInfo {
   if (explicitToken) {
     return { token: String(explicitToken), source: 'explicit' };
   }
@@ -107,10 +198,10 @@ function resolveAdminToken(dataDir, explicitToken) {
   return { token, source: 'generated', path: tokenPath };
 }
 
-function isAuthorized(req, token) {
+function isAuthorized(req: IncomingMessage, token: string): boolean {
   const header = req.headers.authorization || '';
   const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match) return false;
+  if (!match || !match[1]) return false;
   const provided = Buffer.from(match[1], 'utf8');
   const expected = Buffer.from(token, 'utf8');
   return (
@@ -119,16 +210,16 @@ function isAuthorized(req, token) {
   );
 }
 
-function clean(value) {
+function clean(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function parseSpotifyArtist(input) {
+export function parseSpotifyArtist(input: unknown): SpotifyArtistRef | null {
   const value = clean(input);
   if (!value) return null;
 
   const uriMatch = /^spotify:artist:([A-Za-z0-9]{22})$/.exec(value);
-  if (uriMatch) {
+  if (uriMatch && uriMatch[1]) {
     return {
       id: uriMatch[1],
       url: `https://open.spotify.com/artist/${uriMatch[1]}`
@@ -150,15 +241,17 @@ function parseSpotifyArtist(input) {
     const artistIndex = parts.indexOf('artist');
     if (artistIndex === -1) return null;
     const id = parts[artistIndex + 1];
-    if (!/^[A-Za-z0-9]{22}$/.test(id || '')) return null;
+    if (!id || !/^[A-Za-z0-9]{22}$/.test(id)) return null;
     return { id, url: `https://open.spotify.com/artist/${id}` };
   } catch {
     return null;
   }
 }
 
-function validateApplication(body) {
-  const errors = {};
+export function validateApplication(
+  body: Record<string, unknown>
+): ApplicationInput {
+  const errors: Record<string, string> = {};
   const artistName = clean(body.artistName);
   const email = clean(body.email).toLowerCase();
   const phone = clean(body.phone);
@@ -193,7 +286,7 @@ function validateApplication(body) {
     errors.socials = 'Socials must be 300 characters or fewer.';
   if (bio.length > 800) errors.bio = 'Bio must be 800 characters or fewer.';
 
-  let monthlyListeners = null;
+  let monthlyListeners: number | null = null;
   const rawListeners = body.monthlyListeners;
   if (
     rawListeners !== undefined &&
@@ -222,7 +315,7 @@ function validateApplication(body) {
     errors.consent =
       'Please confirm you are the artist or authorised to submit this application.';
 
-  if (Object.keys(errors).length) {
+  if (Object.keys(errors).length || !spotify) {
     throw httpError(422, 'Please check the highlighted fields.', errors);
   }
 
@@ -241,44 +334,57 @@ function validateApplication(body) {
   };
 }
 
-function readJson(req) {
+function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let size = 0;
     let failed = false;
-    const chunks = [];
+    const chunks: Buffer[] = [];
 
-    req.on('data', (chunk) => {
+    req.on('data', (chunk: Buffer | string) => {
       if (failed) return;
-      size += chunk.length;
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk;
+      size += buf.length;
       if (size > MAX_BODY_BYTES) {
         failed = true;
         reject(httpError(413, 'The request is too large.'));
         return;
       }
-      chunks.push(chunk);
+      chunks.push(buf);
     });
 
     req.on('end', () => {
       if (failed) return;
-      if (!chunks.length) return resolve({});
+      if (!chunks.length) {
+        resolve({});
+        return;
+      }
       try {
-        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        const parsed: unknown = JSON.parse(
+          Buffer.concat(chunks).toString('utf8')
+        );
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
           throw new Error('not an object');
         }
-        resolve(parsed);
+        resolve(parsed as Record<string, unknown>);
       } catch {
         reject(httpError(400, 'Send the form as valid JSON.'));
       }
     });
 
-    req.on('error', (error) => {
+    req.on('error', (error: Error) => {
       if (!failed) reject(error);
     });
   });
 }
 
-function publicArtist(artist) {
+function publicArtist(artist: Artist): PublicArtist {
+  const dataSource =
+    artist.dataSource || artist.metricsSource || 'self-reported';
+  const isSynthetic = dataSource === 'synthetic-demo';
+  const verified =
+    Boolean(artist.verified) &&
+    !isSynthetic &&
+    dataSource !== 'self-reported';
   return {
     id: artist.id,
     slug: artist.slug,
@@ -292,13 +398,19 @@ function publicArtist(artist) {
     followers: artist.followers,
     topTrack: artist.topTrack,
     topTrackStreams: artist.topTrackStreams,
+    dataSource,
     metricsSource: artist.metricsSource,
     metricsDate: artist.metricsDate,
-    verified: artist.metricsSource !== 'self-reported'
+    verified,
+    isSynthetic
   };
 }
 
-function createApp(options = {}) {
+function isApplicationStatus(value: string): value is ApplicationStatus {
+  return value === 'pending' || value === 'approved' || value === 'rejected';
+}
+
+export function createApp(options: CreateAppOptions = {}): AppInstance {
   const dataDir =
     options.dataDir ||
     process.env.DATA_DIR ||
@@ -311,18 +423,19 @@ function createApp(options = {}) {
     ? Number(options.rateLimit)
     : Number(process.env.RATE_LIMIT_MAX || 12);
   const rateWindowMs = 60 * 60 * 1000;
-  const rateHits = new Map();
+  const rateHits = new Map<string, number[]>();
 
-  function checkRateLimit(ip) {
+  function checkRateLimit(ip: string): RateLimitResult {
     if (rateLimit <= 0) return { allowed: true };
     const now = Date.now();
     const recent = (rateHits.get(ip) || []).filter(
       (timestamp) => now - timestamp < rateWindowMs
     );
     if (recent.length >= rateLimit) {
+      const oldest = recent[0] ?? now;
       const retryAfter = Math.max(
         1,
-        Math.ceil((rateWindowMs - (now - recent[0])) / 1000)
+        Math.ceil((rateWindowMs - (now - oldest)) / 1000)
       );
       rateHits.set(ip, recent);
       return { allowed: false, retryAfter };
@@ -340,7 +453,11 @@ function createApp(options = {}) {
     return { allowed: true };
   }
 
-  async function handleApi(req, res, url) {
+  async function handleApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    url: URL
+  ): Promise<void> {
     const method = req.method || 'GET';
     const pathname = url.pathname.replace(/\/+$/, '') || '/api';
     const isRead = method === 'GET' || method === 'HEAD';
@@ -348,9 +465,10 @@ function createApp(options = {}) {
     if (pathname === '/api') {
       if (!isRead) return methodNotAllowed(res, ['GET']);
       return sendJson(res, 200, {
-        name: 'UG MARKET API',
+        name: 'UG Market API',
         version: '0.1.0',
-        phase: 'artist intake and review',
+        phase: 'artist intake and review (synthetic demo seed)',
+        dataMode: 'synthetic-demo',
         endpoints: {
           health: 'GET /api/health',
           stats: 'GET /api/stats',
@@ -389,18 +507,23 @@ function createApp(options = {}) {
     if (pathname === '/api/artists') {
       if (!isRead) return methodNotAllowed(res, ['GET']);
       const artists = listArtists(db).map(publicArtist);
+      const dataMode = artists.every((a) => a.isSynthetic)
+        ? 'synthetic-demo'
+        : artists.some((a) => a.isSynthetic)
+          ? 'synthetic-demo+intake'
+          : 'live';
       return sendJson(
         res,
         200,
-        { artists, total: artists.length },
+        { artists, total: artists.length, dataMode },
         { 'Access-Control-Allow-Origin': '*' }
       );
     }
 
     const artistMatch = /^\/api\/artists\/([^/]+)$/.exec(pathname);
-    if (artistMatch) {
+    if (artistMatch && artistMatch[1]) {
       if (!isRead) return methodNotAllowed(res, ['GET']);
-      let slug;
+      let slug: string;
       try {
         slug = decodeURIComponent(artistMatch[1]);
       } catch {
@@ -451,7 +574,7 @@ function createApp(options = {}) {
 
       if (getArtistBySpotifyId(db, data.spotifyId)) {
         return sendJson(res, 409, {
-          error: 'This Spotify artist is already listed on UG MARKET.'
+          error: 'This Spotify artist is already listed on UG Market.'
         });
       }
       if (findPendingApplicationBySpotifyId(db, data.spotifyId)) {
@@ -492,13 +615,17 @@ function createApp(options = {}) {
 
       if (pathname === '/api/admin/applications') {
         if (!isRead) return methodNotAllowed(res, ['GET']);
-        const status = url.searchParams.get('status') || '';
-        if (status && !['pending', 'approved', 'rejected'].includes(status)) {
-          return sendJson(res, 400, {
-            error: 'Status must be pending, approved or rejected.'
-          });
+        const statusParam = url.searchParams.get('status') || '';
+        let statusFilter: ApplicationStatus | null = null;
+        if (statusParam) {
+          if (!isApplicationStatus(statusParam)) {
+            return sendJson(res, 400, {
+              error: 'Status must be pending, approved or rejected.'
+            });
+          }
+          statusFilter = statusParam;
         }
-        const applications = listApplications(db, status || null);
+        const applications = listApplications(db, statusFilter);
         return sendJson(res, 200, {
           applications,
           counts: applicationCounts(db)
@@ -509,7 +636,7 @@ function createApp(options = {}) {
         /^\/api\/admin\/applications\/(\d+)\/(approve|reject)$/.exec(
           pathname
         );
-      if (actionMatch) {
+      if (actionMatch && actionMatch[1] && actionMatch[2]) {
         if (method !== 'POST') return methodNotAllowed(res, ['POST']);
         const id = Number(actionMatch[1]);
         const action = actionMatch[2];
@@ -528,15 +655,15 @@ function createApp(options = {}) {
           }
           const application = rejectApplication(db, id, note);
           return sendJson(res, 200, { ok: true, application });
-        } catch (error) {
-          if (error.code === 'not_found') {
-            return sendJson(res, 404, { error: error.message });
+        } catch (error: unknown) {
+          const code = getErrorCode(error);
+          const message =
+            error instanceof Error ? error.message : 'Something went wrong.';
+          if (code === 'not_found') {
+            return sendJson(res, 404, { error: message });
           }
-          if (
-            error.code === 'already_reviewed' ||
-            error.code === 'already_listed'
-          ) {
-            return sendJson(res, 409, { error: error.message });
+          if (code === 'already_reviewed' || code === 'already_listed') {
+            return sendJson(res, 409, { error: message });
           }
           throw error;
         }
@@ -548,7 +675,11 @@ function createApp(options = {}) {
     return sendJson(res, 404, { error: 'API endpoint not found.' });
   }
 
-  async function handleStatic(req, res, pathname) {
+  async function handleStatic(
+    req: IncomingMessage,
+    res: ServerResponse,
+    pathname: string
+  ): Promise<void> {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return methodNotAllowed(res, ['GET']);
     }
@@ -558,15 +689,17 @@ function createApp(options = {}) {
     }
 
     const filePath = path.join(PUBLIC_DIR, route.file);
-    let body;
+    let body: Buffer;
     try {
       body = await fs.promises.readFile(filePath);
-    } catch (error) {
-      if (error.code === 'ENOENT') return sendText(res, 404, 'Page not found.');
+    } catch (error: unknown) {
+      if (getErrorCode(error) === 'ENOENT') {
+        return sendText(res, 404, 'Page not found.');
+      }
       throw error;
     }
 
-    const headers = {
+    const headers: OutgoingHttpHeaders = {
       'Content-Type': route.type,
       'Content-Length': body.length,
       'Cache-Control': 'no-store'
@@ -575,14 +708,17 @@ function createApp(options = {}) {
       headers['Content-Security-Policy'] = CSP;
     }
     res.writeHead(200, headers);
-    if (req.method === 'HEAD') return res.end();
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     res.end(body);
   }
 
-  const server = http.createServer((req, res) => {
+  const server = http.createServer((req: IncomingMessage, res: ServerResponse) => {
     const startedAt = Date.now();
     const method = req.method || 'GET';
-    const pathname = (req.url || '/').split('?')[0];
+    const pathname = (req.url || '/').split('?')[0] ?? '/';
     res.on('finish', () => {
       console.log(
         `${method} ${pathname} ${res.statusCode} ${Date.now() - startedAt}ms`
@@ -591,7 +727,7 @@ function createApp(options = {}) {
 
     setSecurityHeaders(res);
 
-    const handle = async () => {
+    const handle = async (): Promise<void> => {
       const url = new URL(req.url || '/', 'http://localhost');
       if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
         await handleApi(req, res, url);
@@ -600,17 +736,25 @@ function createApp(options = {}) {
       }
     };
 
-    handle().catch((error) => {
+    handle().catch((error: unknown) => {
+      const candidate =
+        typeof error === 'object' && error !== null
+          ? (error as Partial<HttpError>)
+          : {};
       const statusCode =
-        Number.isInteger(error.statusCode) && error.statusCode >= 400
-          ? error.statusCode
+        typeof candidate.statusCode === 'number' &&
+        Number.isInteger(candidate.statusCode) &&
+        candidate.statusCode >= 400
+          ? candidate.statusCode
           : 500;
+      const message =
+        error instanceof Error ? error.message : 'Something went wrong.';
       if (statusCode >= 500) console.error(error);
       if (res.headersSent) {
         res.end();
         return;
       }
-      const pathOnly = (req.url || '').split('?')[0];
+      const pathOnly = (req.url || '').split('?')[0] ?? '';
       const isApi = pathOnly === '/api' || pathOnly.startsWith('/api/');
       if (isApi) {
         sendJson(
@@ -620,16 +764,16 @@ function createApp(options = {}) {
             error:
               statusCode >= 500
                 ? 'Something went wrong on the server.'
-                : error.message,
-            ...(error.fields ? { fields: error.fields } : {})
+                : message,
+            ...(candidate.fields ? { fields: candidate.fields } : {})
           },
-          error.headers
+          candidate.headers
         );
       } else {
         sendText(
           res,
           statusCode,
-          statusCode >= 500 ? 'Something went wrong.' : error.message
+          statusCode >= 500 ? 'Something went wrong.' : message
         );
       }
     });
@@ -638,9 +782,9 @@ function createApp(options = {}) {
   server.requestTimeout = 20000;
   server.headersTimeout = 15000;
 
-  function close() {
-    return new Promise((resolve) => {
-      const finish = () => {
+  function close(): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const finish = (): void => {
         try {
           db.close();
         } catch {
@@ -648,7 +792,10 @@ function createApp(options = {}) {
         }
         resolve();
       };
-      if (!server.listening) return finish();
+      if (!server.listening) {
+        finish();
+        return;
+      }
       server.close(() => finish());
       if (typeof server.closeAllConnections === 'function') {
         server.closeAllConnections();
@@ -667,7 +814,7 @@ function createApp(options = {}) {
   };
 }
 
-function methodNotAllowed(res, allowed) {
+function methodNotAllowed(res: ServerResponse, allowed: string[]): void {
   sendJson(
     res,
     405,
@@ -676,7 +823,7 @@ function methodNotAllowed(res, allowed) {
   );
 }
 
-function openBrowser(url) {
+function openBrowser(url: string): void {
   if (process.platform !== 'win32') return;
   spawn('cmd', ['/c', 'start', '', url], {
     detached: true,
@@ -684,12 +831,12 @@ function openBrowser(url) {
   }).unref();
 }
 
-function start() {
+export function start(): AppInstance {
   const port = Number(process.env.PORT || 3001);
   const host = process.env.HOST || '127.0.0.1';
   const app = createApp();
 
-  app.server.on('error', (error) => {
+  app.server.on('error', (error: NodeJS.ErrnoException) => {
     if (error.code === 'EADDRINUSE') {
       console.error(
         `Port ${port} is already in use. The backend may already be running, or another app is using that port.`
@@ -703,23 +850,27 @@ function start() {
 
   app.server.listen(port, host, () => {
     const address = app.server.address();
-    const actualPort = address && typeof address === 'object' ? address.port : port;
+    const actualPort =
+      address && typeof address === 'object' ? address.port : port;
     const displayHost = host === '0.0.0.0' ? '127.0.0.1' : host;
     const url = `http://${displayHost}:${actualPort}`;
 
     console.log('');
-    console.log('  UG MARKET - Phase 1 backend');
+    console.log('  UG Market - Phase 0/1 backend (synthetic demo seed)');
     console.log(`  Local     ${url}`);
     console.log(`  Apply     ${url}/apply`);
     console.log(`  Admin     ${url}/admin`);
     console.log(`  Database  ${app.dbPath}`);
-    if (app.tokenInfo.source === 'env') {
+    const tokenInfo = app.tokenInfo;
+    if (tokenInfo.source === 'env') {
       console.log('  Admin token  (from ADMIN_TOKEN)');
-    } else if (app.tokenInfo.source === 'explicit') {
+    } else if (tokenInfo.source === 'explicit') {
       console.log('  Admin token  (provided by the test harness)');
     } else {
       console.log(`  Admin token (keep private): ${app.adminToken}`);
-      console.log(`  Token file: ${app.tokenInfo.path}`);
+      if ('path' in tokenInfo) {
+        console.log(`  Token file: ${tokenInfo.path}`);
+      }
     }
     console.log('');
     console.log('  Press Ctrl+C to stop.');
@@ -729,10 +880,10 @@ function start() {
   });
 
   let closing = false;
-  const shutdown = () => {
+  const shutdown = (): void => {
     if (closing) return;
     closing = true;
-    console.log('\nStopping UG MARKET backend...');
+    console.log('\nStopping UG Market backend...');
     app.close().then(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   };
@@ -742,13 +893,7 @@ function start() {
   return app;
 }
 
-if (require.main === module) {
+const entryArg = process.argv[1];
+if (entryArg && import.meta.url === pathToFileURL(path.resolve(entryArg)).href) {
   start();
 }
-
-module.exports = {
-  createApp,
-  start,
-  parseSpotifyArtist,
-  validateApplication
-};

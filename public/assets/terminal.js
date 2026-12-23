@@ -73,6 +73,12 @@ const icons={
 };
 
 /* =========================================================
+   ESCAPING + MONOGRAM HELPERS
+========================================================= */
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function initials(name){const parts=String(name||'').trim().split(/\s+/).filter(Boolean);return parts.length>1?(parts[0][0]+parts[1][0]).toUpperCase():String(name||'?').slice(0,2).toUpperCase();}
+
+/* =========================================================
    TOASTS
 ========================================================= */
 function toast(msg,type='xp',iconKey='xp'){
@@ -87,8 +93,6 @@ function toast(msg,type='xp',iconKey='xp'){
 /* =========================================================
    BACKEND LINK HELPERS
 ========================================================= */
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function safeImageUrl(u){return (typeof u==='string'&&/^https:\/\/i\.scdn\.co\//.test(u))?u:'';}
 function isoDateText(iso){if(!iso)return '';const d=new Date(iso+'T00:00:00');return isNaN(d.getTime())?String(iso):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
 function isoDateKey(v){return (typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v))?v.slice(0,10):new Date().toISOString().slice(0,10);}
 function hasDemoFunding(a){return !a.intake;}
@@ -107,67 +111,81 @@ async function mergeBackendArtists(){
       const key=String(api.spotifyId||api.slug||'');
       if(!key||known.has(key))return;
       known.add(key);
-      const selfReported=api.verified===false||api.metricsSource==='self-reported';
+      const isSynthetic=Boolean(api.isSynthetic)||api.dataSource==='synthetic-demo'||api.metricsSource==='synthetic-demo';
+      const selfReported=!isSynthetic&&(api.verified===false||api.dataSource==='self-reported'||api.metricsSource==='self-reported');
       const listeners=Number(api.monthlyListeners)||0;
       const when=isoDateKey(api.metricsDate);
       artists.push({
         id:nextId++,name:String(api.name||'Unnamed artist'),location:String(api.location||'')||'Nigeria',genre:String(api.genre||'')||'Genre not stated',
         listeners,followers:Number(api.followers)||0,topTrack:String(api.topTrack||''),topStreams:Number(api.topTrackStreams)||0,
         raised:0,sharesTotal:0,sharesSold:0,metrics:[0,0,0,0,0],status:selfReported?'Self-reported':'Active',price:0,
-        history:[[when,listeners]],milestones:[],spotifyId:key,spotifyUrl:String(api.spotifyUrl||'#'),image:safeImageUrl(api.imageUrl),
-        selfReported,metricsDate:when,metricsSource:String(api.metricsSource||'self-reported'),intake:true,
+        history:[[when,listeners]],milestones:[],spotifyId:key,spotifyUrl:String(api.spotifyUrl||''),image:'',
+        dataSource:String(api.dataSource||api.metricsSource||'self-reported'),verified:Boolean(api.verified),synthetic:isSynthetic,selfReported,
+        metricsDate:when,metricsSource:String(api.metricsSource||'self-reported'),intake:!isSynthetic,
         trend:[listeners],trendDates:[when]
       });
     });
     artists.sort((a,b)=>b.listeners-a.listeners);
     if(stats){
-      const kpiArtists=document.getElementById('kpiArtists'),kpiListeners=document.getElementById('kpiListeners'),delta=document.getElementById('deltaArtists');
+      const kpiArtists=document.getElementById('kpiArtists'),kpiListeners=document.getElementById('kpiListeners'),delta=document.getElementById('deltaArtists'),deltaListeners=document.getElementById('deltaListeners');
       if(kpiArtists&&Number.isFinite(Number(stats.artists)))kpiArtists.dataset.target=String(Number(stats.artists));
-      if(kpiListeners&&Number.isFinite(Number(stats.verifiedMonthlyListeners)))kpiListeners.dataset.target=String(Number(stats.verifiedMonthlyListeners));
-      const selfCount=Number(stats.artists)-Number(stats.verifiedArtists);
-      if(delta&&selfCount>0)delta.textContent=Number(stats.verifiedArtists)+' verified · '+selfCount+' self-reported';
+      const syntheticCount=Number(stats.syntheticArtists||0);
+      const verifiedCount=Number(stats.verifiedArtists||0);
+      const selfCount=Number(stats.selfReportedArtists||0);
+      if(kpiListeners){
+        const targetListeners=verifiedCount>0?Number(stats.verifiedMonthlyListeners||0):Number(stats.syntheticMonthlyListeners||0);
+        if(Number.isFinite(targetListeners))kpiListeners.dataset.target=String(targetListeners);
+      }
+      if(delta){
+        if(selfCount>0)delta.textContent=syntheticCount+' synthetic · '+selfCount+' self-reported';
+        else if(verifiedCount>0)delta.textContent=verifiedCount+' verified';
+        else delta.textContent='synthetic demo';
+      }
+      if(deltaListeners){
+        deltaListeners.textContent=verifiedCount>0?'verified':'synthetic demo · 0 verified';
+      }
     }
   }catch(error){
-    console.warn('UG MARKET backend not reachable; showing the static snapshot only.',error);
+    console.warn('UG Market backend not reachable; showing the static synthetic demo roster only.',error);
   }
 }
 
 /* =========================================================
-   DATA
+   DATA (SYNTHETIC DEMO — FICTIONAL PLACEHOLDER ARTISTS)
 ========================================================= */
 const artists=[
-  {id:1,name:'scottyolorin',location:'Nigeria',genre:'Hip-hop · Street-hop',listeners:810577,followers:64188,topTrack:'GLACIER GIRL',topStreams:8716528,raised:136000,sharesTotal:1000,sharesSold:680,metrics:[100,34,33,28,19],status:'Active',price:200,
-   history:[['2025-12-04',222400],['2026-10-11',662600],['2026-12-03',810577]],
-   milestones:[{label:'Debut mixtape “OLORIN PACK”',date:'Mar 2026',delta:'The FADER'},{label:'“GLACIER GIRL” becomes the scene’s definitive 2026 song',date:'2026',delta:'The FADER'},{label:'Crossed 800,000 monthly listeners',date:'Dec 2026',delta:'Spotify snapshot'}],
-   spotifyId:'3CyKLwlqtYmQxNt4cWflKx',image:'https://i.scdn.co/image/ab6761610000e5ebd2f15ec28e3f9abe7933da50',spotifyUrl:'https://open.spotify.com/artist/3CyKLwlqtYmQxNt4cWflKx'},
-  {id:2,name:'Egertton',location:'Benin City',genre:'Afrobeats · Punk-rap',listeners:345955,followers:20608,topTrack:'MOLADE',topStreams:2089913,raised:63000,sharesTotal:900,sharesSold:420,metrics:[43,11,25,7,0],status:'Active',price:150,
-   history:[['2026-12-03',345955]],
-   milestones:[{label:'Debut project “KARNAGE”',date:'2025',delta:'The FADER'},{label:'Co-sign from Alté icon Cruel Santino',date:'2025',delta:'The FADER'},{label:'Self-titled mixtape “EGERTTON”',date:'2026',delta:'The FADER'}],
-   spotifyId:'4Hz1UttsadDCW4xA41XKoV',image:'https://i.scdn.co/image/ab6761610000e5eb18bde92e1943afe5484189cf',spotifyUrl:'https://open.spotify.com/artist/4Hz1UttsadDCW4xA41XKoV'},
-  {id:3,name:'Monochrome',location:'Abuja',genre:'Afrobeat · Trap · Amapiano',listeners:471524,followers:44658,topTrack:'HOW FAR',topStreams:31289273,raised:122000,sharesTotal:1000,sharesSold:610,metrics:[58,24,39,100,94],status:'Active',price:200,
-   history:[['2025-01-27',887],['2026-12-03',471524]],
-   milestones:[{label:'“We 2 Fly” with S1orDie',date:'2026',delta:'The FADER'},{label:'“HOW FAR” with NO11 becomes an Abuja anthem',date:'2026',delta:'The FADER'},{label:'Crossed 400,000 monthly listeners',date:'Dec 2026',delta:'Spotify snapshot'}],
-   spotifyId:'5CuyARGesDksvuWHiMQdX2',image:'https://i.scdn.co/image/ab6761610000e5ebcd63dc0c333b36d062bb6cd4',spotifyUrl:'https://open.spotify.com/artist/5CuyARGesDksvuWHiMQdX2'},
-  {id:4,name:'Kobilou',location:'Lagos',genre:'Afrobeats · Afro-fusion',listeners:473899,followers:53680,topTrack:'GLACIER GIRL',topStreams:8716528,raised:81000,sharesTotal:900,sharesSold:540,metrics:[58,29,47,28,83],status:'Active',price:150,
-   history:[['2024-06-25',1900],['2026-02-22',171600],['2026-07-01',244100],['2026-12-03',473899]],
-   milestones:[{label:'“Kobilou Kilobizzy” EP with Mavo',date:'2024',delta:'The FADER'},{label:'Debut solo project “Pretty Girls Love Lou”',date:'2025',delta:'The FADER'},{label:'Verse on “GLACIER GIRL”',date:'2026',delta:'The FADER'}],
-   spotifyId:'2DL38TZNK8x8hxvnxNkQB5',image:'https://i.scdn.co/image/ab6761610000e5eba5cc4e33e731174780247105',spotifyUrl:'https://open.spotify.com/artist/2DL38TZNK8x8hxvnxNkQB5'},
-  {id:5,name:'Luwa.Mp4',location:'Ibadan',genre:'Cyber-Phunk · Hip-hop',listeners:54413,followers:9087,topTrack:'CYK BADDIE',topStreams:1344409,raised:26000,sharesTotal:1200,sharesSold:260,metrics:[7,5,69,4,2],status:'Active',price:100,
-   history:[['2026-11-05',47435],['2026-11-20',50231],['2026-12-03',54413]],
-   milestones:[{label:'Debut album “punkstA*”',date:'2025',delta:'The FADER'},{label:'“PS Specimen” project',date:'2026',delta:'The FADER'},{label:'“YoungRiot!” EP',date:'2026',delta:'Spotify'}],
-   spotifyId:'6CS6NjMmo93ligNiiZ97LZ',image:'https://i.scdn.co/image/ab6761610000e5eb0d66bf6883bb4b0cb1e70647',spotifyUrl:'https://open.spotify.com/artist/6CS6NjMmo93ligNiiZ97LZ'},
-  {id:6,name:'Zaylevelten',location:'Nigeria',genre:'Hip-hop · Street rap',listeners:778497,followers:187478,topTrack:'Wuse Tu',topStreams:17634781,raised:200000,sharesTotal:800,sharesSold:800,metrics:[96,100,100,56,100],status:'Sold out',price:250,
-   history:[['2024-06-29',1000],['2025-10-02',68900],['2025-11-15',179900],['2025-12-04',441000],['2026-02-16',725200],['2026-07-29',674700],['2026-10-03',716100],['2026-11-26',737700],['2026-12-02',769900],['2026-12-03',778497]],
-   milestones:[{label:'Breakthrough mixtape “Guide Pass”',date:'2025',delta:'The FADER'},{label:'Crossed 700,000 monthly listeners',date:'Feb 2026',delta:'Wayback snapshot'},{label:'“Guap Up” album',date:'2026',delta:'Spotify'}],
-   spotifyId:'6eEW31SqGa8zKe3ibfTCdH',image:'https://i.scdn.co/image/ab6761610000e5eb8cb6f41a7b13a707841505ba',spotifyUrl:'https://open.spotify.com/artist/6eEW31SqGa8zKe3ibfTCdH'},
-  {id:7,name:'DaveTheOracle',location:'Nigeria',genre:'Hip-hop · Melodic rap',listeners:587554,followers:20700,topTrack:'GLACIER GIRL',topStreams:8716528,raised:100000,sharesTotal:900,sharesSold:500,metrics:[72,11,15,28,85],status:'Active',price:200,
-   history:[['2025-11-24',2100],['2026-12-03',587554]],
-   milestones:[{label:'Featured on “GLACIER GIRL”',date:'2026',delta:'The FADER'},{label:'“E DEY MY HEAD !” album',date:'2026',delta:'Spotify'},{label:'Crossed 500,000 monthly listeners',date:'Dec 2026',delta:'Spotify snapshot'}],
-   spotifyId:'5KbCVC6DvprtEp30AA093z',image:'https://i.scdn.co/image/ab6761610000e5ebea5f4b436a2e60b521f49c0c',spotifyUrl:'https://open.spotify.com/artist/5KbCVC6DvprtEp30AA093z'},
-  {id:8,name:'WAVE$TAR',location:'Nigeria',genre:'Alternative rap · Street-hop',listeners:730620,followers:77487,topTrack:'Escaladizzy',topStreams:27688151,raised:128000,sharesTotal:1000,sharesSold:640,metrics:[90,41,44,88,70],status:'Active',price:200,
-   history:[['2025-02-16',6900],['2025-06-14',145700],['2026-03-07',682000],['2026-10-19',545200],['2026-11-13',708000],['2026-12-03',730620]],
-   milestones:[{label:'“Escaladizzy” album',date:'2025',delta:'Spotify'},{label:'“Swagstar” album',date:'2026',delta:'Spotify'},{label:'Crossed 700,000 monthly listeners',date:'Nov 2026',delta:'Wayback snapshot'}],
-   spotifyId:'35l6bXa97M4hhvQ3e058PZ',image:'https://i.scdn.co/image/ab6761610000e5eb7d34e50e32f6894e29414e4f',spotifyUrl:'https://open.spotify.com/artist/35l6bXa97M4hhvQ3e058PZ'}
+  {id:1,name:'KolaVibe',location:'Lagos',genre:'Alté · Afro-fusion',listeners:412800,followers:38400,topTrack:'THIRD MAINLAND ECHO',topStreams:3420000,raised:144000,sharesTotal:1000,sharesSold:720,metrics:[100,63,51,32,20],status:'Active',price:200,
+   history:[['2025-09-10',84200],['2026-03-18',196500],['2026-08-22',318000],['2026-12-15',412800]],
+   milestones:[{label:'Synthetic EP “Night Bus to Yaba”',date:'Jan 2026',delta:'Synthetic demo'},{label:'“Third Mainland Echo” crosses 3M demo streams',date:'Sep 2026',delta:'Synthetic demo'},{label:'Crossed 400,000 synthetic monthly listeners',date:'Dec 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000001',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false},
+  {id:2,name:'Zuri Echo',location:'Abuja',genre:'Alté · Synth-R&B',listeners:358400,followers:61200,topTrack:'HARMATTAN STATIC',topStreams:4890000,raised:200000,sharesTotal:800,sharesSold:800,metrics:[87,100,94,100,52],status:'Sold out',price:250,
+   history:[['2025-01-15',2400],['2025-07-04',42800],['2025-11-20',134000],['2026-04-12',246000],['2026-09-28',312500],['2026-11-24',341200],['2026-12-15',358400]],
+   milestones:[{label:'Synthetic debut tape “Wuse After Midnight”',date:'Jun 2025',delta:'Synthetic demo'},{label:'Simulated rooftop listening session in Abuja',date:'Apr 2026',delta:'Synthetic demo'},{label:'“Harmattan Static” passes 4.8M demo streams',date:'Dec 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000002',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false},
+  {id:3,name:'OluwaSynth',location:'Lagos',genre:'Afro-electronic · Cyber-phunk',listeners:294600,followers:29800,topTrack:'IKEJA CIRCUIT',topStreams:2760000,raised:128000,sharesTotal:1000,sharesSold:640,metrics:[71,49,56,64,58],status:'Active',price:200,
+   history:[['2025-05-10',11800],['2025-12-01',98400],['2026-06-15',208000],['2026-11-10',269000],['2026-12-15',294600]],
+   milestones:[{label:'Synthetic single “Ikeja Circuit”',date:'Oct 2025',delta:'Synthetic demo'},{label:'Modular synth showcase in Victoria Island (demo)',date:'Jun 2026',delta:'Synthetic demo'},{label:'Crossed 250,000 synthetic monthly listeners',date:'Nov 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000003',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false},
+  {id:4,name:'Teniola Dusk',location:'Ibadan',genre:'Alté · Soul-rap',listeners:226100,followers:24900,topTrack:'BODIJA RAIN',topStreams:1940000,raised:81000,sharesTotal:900,sharesSold:540,metrics:[55,41,61,72,58],status:'Active',price:150,
+   history:[['2025-04-02',6200],['2026-01-19',78500],['2026-07-14',152000],['2026-12-15',226100]],
+   milestones:[{label:'Synthetic project “Red Roofs & Tape Loops”',date:'Nov 2025',delta:'Synthetic demo'},{label:'Featured on fictional Ibadan campus showcase',date:'Jul 2026',delta:'Synthetic demo'},{label:'“Bodija Rain” nears 2M synthetic streams',date:'Dec 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000004',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false},
+  {id:5,name:'Boma Static',location:'Port Harcourt',genre:'Street-hop · Afro-grime',listeners:189500,followers:15200,topTrack:'GARDEN CITY FREQUENCY',topStreams:1510000,raised:72000,sharesTotal:900,sharesSold:480,metrics:[46,25,44,0,0],status:'Active',price:150,
+   history:[['2026-12-15',189500]],
+   milestones:[{label:'Synthetic mixtape “Creekside Radio”',date:'May 2026',delta:'Synthetic demo'},{label:'Port Harcourt underground cypher (demo)',date:'Oct 2026',delta:'Synthetic demo'},{label:'Initial single synthetic baseline logged',date:'Dec 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000005',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false},
+  {id:6,name:'Nadia Alté',location:'Benin City',genre:'Alté · Indie Afro-pop',listeners:148200,followers:21400,topTrack:'BRONZE HOUR',topStreams:1280000,raised:66000,sharesTotal:900,sharesSold:440,metrics:[36,35,79,46,63],status:'Active',price:150,
+   history:[['2025-08-12',14800],['2026-02-25',56400],['2026-09-05',112000],['2026-12-15',148200]],
+   milestones:[{label:'Synthetic EP “Bronze Hour”',date:'Feb 2026',delta:'Synthetic demo'},{label:'Fictional acoustic session in Benin City',date:'Aug 2026',delta:'Synthetic demo'},{label:'Passed 20,000 synthetic followers',date:'Dec 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000006',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false},
+  {id:7,name:'Seyi Drift',location:'Enugu',genre:'Amapiano-trap · Street-hop',listeners:112400,followers:11800,topTrack:'COAL CITY NIGHTLINE',topStreams:865000,raised:57000,sharesTotal:1000,sharesSold:380,metrics:[27,19,58,36,66],status:'Active',price:150,
+   history:[['2025-11-01',18600],['2026-05-20',64200],['2026-10-18',94800],['2026-12-15',112400]],
+   milestones:[{label:'Synthetic club single “Coal City Nightline”',date:'Apr 2026',delta:'Synthetic demo'},{label:'Fictional Enugu warehouse set',date:'Sep 2026',delta:'Synthetic demo'},{label:'Crossed 100,000 synthetic monthly listeners',date:'Nov 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000007',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false},
+  {id:8,name:'Dami Pulse',location:'Abeokuta',genre:'Experimental rap · Lo-fi Afro',listeners:43400,followers:7900,topTrack:'OLUMO TAPE 04',topStreams:410000,raised:28000,sharesTotal:1200,sharesSold:280,metrics:[11,13,100,5,100],status:'Active',price:100,
+   history:[['2026-10-20',34100],['2026-11-22',39200],['2026-12-15',43400]],
+   milestones:[{label:'Synthetic beat tape “Olumo Tape 04”',date:'Oct 2026',delta:'Synthetic demo'},{label:'Fictional Abeokuta studio livestream',date:'Nov 2026',delta:'Synthetic demo'},{label:'Early-stage synthetic growth (+27.3%)',date:'Dec 2026',delta:'Synthetic demo'}],
+   spotifyId:'0000000000000000000008',image:'',spotifyUrl:'',dataSource:'synthetic-demo',verified:false,synthetic:true,selfReported:false}
 ];
 artists.forEach(a=>{a.trend=a.history.map(h=>h[1]);a.trendDates=a.history.map(h=>h[0]);});
 artists.sort((a,b)=>b.listeners-a.listeners);
@@ -175,21 +193,21 @@ artists.sort((a,b)=>b.listeners-a.listeners);
 /* Backend link: artists approved through the intake review queue appear live. */
 await mergeBackendArtists();
 
-/* Radar scores and charts are computed for the verified Spotify snapshot roster only. */
-const verifiedArtists=artists.filter(a=>!a.selfReported);
-verifiedArtists.forEach(a=>{
+/* Radar scores and demo charts are computed for the synthetic demo roster only. */
+const demoRoster=artists.filter(a=>!a.intake);
+demoRoster.forEach(a=>{
   const h=a.history,last=h[h.length-1],first=h[0];
   a.growthMultiple=h.length>1?last[1]/first[1]:1;
   const prev=h.length>1?h[h.length-2]:null;
   const days=prev?Math.max(1,(Date.parse(last[0]+'T00:00:00')-Date.parse(prev[0]+'T00:00:00'))/86400000):0;
   a.lastRate=prev?Math.pow(last[1]/prev[1],1/days)-1:0;
 });
-const maxReach=Math.max(...verifiedArtists.map(a=>a.listeners));
-const maxFollowers=Math.max(...verifiedArtists.map(a=>a.followers));
-const maxEngagement=Math.max(...verifiedArtists.map(a=>a.followers/a.listeners));
-const maxBreakout=Math.log(Math.max(...verifiedArtists.map(a=>a.growthMultiple)));
-const maxMomentum=Math.max(...verifiedArtists.map(a=>a.lastRate));
-verifiedArtists.forEach(a=>{
+const maxReach=Math.max(...demoRoster.map(a=>a.listeners));
+const maxFollowers=Math.max(...demoRoster.map(a=>a.followers));
+const maxEngagement=Math.max(...demoRoster.map(a=>a.followers/a.listeners));
+const maxBreakout=Math.log(Math.max(...demoRoster.map(a=>a.growthMultiple)));
+const maxMomentum=Math.max(...demoRoster.map(a=>a.lastRate));
+demoRoster.forEach(a=>{
   a.metrics=[
     Math.round(a.listeners/maxReach*100),
     Math.round(a.followers/maxFollowers*100),
@@ -208,8 +226,8 @@ const getLevel=xp=>levels.reduce((c,l)=>xp>=l.xp?l:c,levels[0]);
 const getNext=xp=>levels.find(l=>xp<l.xp)||null;
 
 const badges=[
-  {id:'first-believer',name:'First Believer',desc:'Backed an artist within 7 days of listing.',icon:'star',earned:{artist:'scottyolorin',date:'12 Nov 2026'}},
-  {id:'early-ear',name:'Early Ear',desc:'Backed an artist under 100,000 monthly listeners.',icon:'wave',earned:{artist:'Luwa.Mp4',date:'03 Oct 2026'}},
+  {id:'first-believer',name:'First Believer',desc:'Backed an artist within 7 days of listing.',icon:'star',earned:{artist:'KolaVibe',date:'12 Nov 2026'}},
+  {id:'early-ear',name:'Early Ear',desc:'Backed an artist under 100,000 monthly listeners.',icon:'wave',earned:{artist:'Dami Pulse',date:'03 Oct 2026'}},
   {id:'diamond-hands',name:'Diamond Hands',desc:'Held an artist position for 90+ days.',icon:'diamond',progress:62,target:90},
   {id:'tastemaker',name:'Tastemaker',desc:'3 backed artists hit a verifiable milestone.',icon:'crown',progress:1,target:3},
   {id:'connector',name:'Connector',desc:'5 successful referrals.',icon:'link',progress:2,target:5},
@@ -224,17 +242,17 @@ const leaderboard={
 
 let holdings=[
   {artistId:1,shares:20,entry:200,date:'12 Nov 2026',delta:18.2},
-  {artistId:5,shares:10,entry:100,date:'03 Oct 2026',delta:14.7}
+  {artistId:8,shares:10,entry:100,date:'03 Oct 2026',delta:27.3}
 ];
-let watchlist=[5];
+let watchlist=[8];
 let currentPFTab='holdings';
 
 let feed=[
-  {type:'buy',text:'<b>Tobi_00</b> backed scottyolorin',ts:Date.now()-2*60000},
-  {type:'milestone',text:'<b>Kobilou</b> latest snapshot: 473,899 monthly listeners',ts:Date.now()-14*60000},
-  {type:'badge',text:'<b>Adaeze</b> earned Tastemaker',ts:Date.now()-42*60000},
-  {type:'buy',text:'<b>SoundDigga</b> backed Monochrome',ts:Date.now()-65*60000},
-  {type:'milestone',text:'<b>Zaylevelten</b> listing sold out',ts:Date.now()-120*60000}
+  {type:'buy',text:'<b>Tobi_00</b> backed KolaVibe (demo)',ts:Date.now()-2*60000},
+  {type:'milestone',text:'<b>Teniola Dusk</b> synthetic point: 226,100 monthly listeners',ts:Date.now()-14*60000},
+  {type:'badge',text:'<b>Adaeze</b> earned Tastemaker (demo)',ts:Date.now()-42*60000},
+  {type:'buy',text:'<b>SoundDigga</b> backed OluwaSynth (demo)',ts:Date.now()-65*60000},
+  {type:'milestone',text:'<b>Zuri Echo</b> demo listing sold out',ts:Date.now()-120*60000}
 ];
 let lastSync=Date.now();
 
@@ -296,7 +314,7 @@ function renderBadges(){
     el.type='button';el.className='badge-card'+(locked?' locked':'');
     let meta=b.desc,extra='';
     if(b.earned)extra=`<span class="badge-eta">Earned ${b.earned.date}</span>`;
-    else if(b.progress!==undefined){const pct=Math.min(100,b.progress/b.target*100);extra=`<span class="badge-eta">${b.progress}/${b.target} ${b.id==='diamond-hands'?'days held':b.id==='tastemaker'?'artists':b.id==='connector'?'referrals':'verified'}</span><div class="badge-progress"><i></i></div>`;}
+    else if(b.progress!==undefined){extra=`<span class="badge-eta">${b.progress}/${b.target} ${b.id==='diamond-hands'?'days held':b.id==='tastemaker'?'artists':b.id==='connector'?'referrals':'verified'}</span><div class="badge-progress"><i></i></div>`;}
     el.innerHTML=`<span class="badge-icon">${icons[b.icon]}</span><span><span class="badge-name">${b.name}</span><span class="badge-meta">${meta}</span>${extra}</span>`;
     if(!b.earned&&b.progress!==undefined){const bar=el.querySelector('.badge-progress i');if(bar)bar.style.width=Math.min(100,b.progress/b.target*100)+'%';}
     if(b.earned)el.addEventListener('click',()=>openAchievement(b));
@@ -309,15 +327,15 @@ function openAchievement(b){
   document.getElementById('acIcon').innerHTML=icons[b.icon];
   document.getElementById('acName').textContent=b.name;
   document.getElementById('acDesc').textContent=b.desc;
-  document.getElementById('acArtist').textContent='Backed '+b.earned.artist;
+  document.getElementById('acArtist').textContent='Backed '+b.earned.artist+' (demo)';
   document.getElementById('acDate').textContent=b.earned.date.toUpperCase();
   openModal('achievementModal');
 }
 document.getElementById('acShare').addEventListener('click',async()=>{
   if(!activeBadge)return;
-  const text=`I earned the “${activeBadge.name}” badge in the UG MARKET demo, a concept for backing underground Nigerian artists. ugmarket.xyz`;
+  const text=`I earned the “${activeBadge.name}” badge in the UG Market synthetic demo, a concept for tracking underground Nigerian artists. ugmarket.xyz`;
   try{
-    if(navigator.share){await navigator.share({title:'UG MARKET achievement',text});toast('Achievement shared','xp','xp');}
+    if(navigator.share){await navigator.share({title:'UG Market achievement',text});toast('Achievement shared','xp','xp');}
     else{await navigator.clipboard.writeText(text);toast('Achievement link copied','xp','xp');}
   }catch(e){toast('Sharing cancelled','info','info');}
 });
@@ -372,7 +390,7 @@ function niceCeil(v){
   return (steps.find(s=>n<=s)||10)*mag;
 }
 function snapshotDates(){
-  const all=[...new Set(verifiedArtists.flatMap(a=>a.history.map(h=>h[0])))].sort();
+  const all=[...new Set(demoRoster.flatMap(a=>a.history.map(h=>h[0])))].sort();
   if(currentRange==='all')return all;
   const days=currentRange==='30'?30:90;
   const anchor=new Date(all[all.length-1]+'T00:00:00').getTime();
@@ -418,7 +436,7 @@ function initCharts(){
         tooltip:{...tooltipStyle,
           itemSort:(a,b)=>b.parsed.y-a.parsed.y,
           callbacks:{
-            title:items=>items.length?shortDate(items[0].parsed.x):'',
+            title:items=>items.length?shortDate(items[0].parsed.x)+' (synthetic demo)':'',
             label:c=>`${c.dataset.label}: ${c.parsed.y==null?'—':c.parsed.y.toLocaleString()}`
           }
         }
@@ -455,7 +473,7 @@ function loadChartJS(){
 
 function applyGrowth(){
   if(!growthChart)return;
-  const shown=compareIds.length===2?verifiedArtists.filter(a=>compareIds.includes(a.id)):verifiedArtists;
+  const shown=compareIds.length===2?demoRoster.filter(a=>compareIds.includes(a.id)):demoRoster;
   const dates=snapshotDates(),dateSet=new Set(dates);
   const datasets=shown.map(a=>{
     let pts=a.history
@@ -465,7 +483,7 @@ function applyGrowth(){
       const first=pts[0].y;
       pts=pts.map(p=>({x:p.x,y:+(p.y/first*100).toFixed(1)}));
     }
-    const color=growthColors[verifiedArtists.indexOf(a)];
+    const color=growthColors[demoRoster.indexOf(a)];
     return {
       label:a.name+(compareIds.length===2?' (indexed)':''),
       _artistId:a.id,data:pts,
@@ -495,7 +513,7 @@ document.querySelectorAll('.range-btn').forEach(btn=>{
 });
 
 const compareItems=document.getElementById('compareItems');
-verifiedArtists.forEach(a=>{
+demoRoster.forEach(a=>{
   const l=document.createElement('label');l.className='compare-item';
   l.innerHTML=`<input type="checkbox" class="compare-check" value="${a.id}"> ${esc(a.name)}`;
   compareItems.appendChild(l);
@@ -528,14 +546,14 @@ document.getElementById('compareBtn').addEventListener('click',toggleComparePane
 document.getElementById('exportBtn').addEventListener('click',()=>{
   if(!growthChart){toast('Charts unavailable — reload and try again','info','info');return;}
   const link=document.createElement('a');
-  link.download='ugmarket-growth.png';link.href=growthChart.toBase64Image();link.click();
+  link.download='ugmarket-synthetic-growth.png';link.href=growthChart.toBase64Image();link.click();
   toast('Chart exported as PNG','xp','xp');
 });
 
 const radarLabels=['Reach','Followers','Engagement','Breakout','Momentum'];
 function buildRadar(i){
   if(!window.Chart)return;
-  const a=verifiedArtists[i];if(radarChart)radarChart.destroy();
+  const a=demoRoster[i];if(radarChart)radarChart.destroy();
   radarChart=new Chart(document.getElementById('radarChart'),{
     type:'radar',
     data:{labels:radarLabels,datasets:[{label:a.name,data:a.metrics,fill:true,backgroundColor:'rgba(74,222,128,.08)',borderColor:'#4ade80',borderWidth:1.5,pointBackgroundColor:'#4ade80',pointBorderColor:'#090909',pointBorderWidth:1,pointRadius:3,pointHoverRadius:5}]},
@@ -546,7 +564,7 @@ function buildRadar(i){
   });
 }
 const pillsWrap=document.getElementById('artistPills');
-verifiedArtists.forEach((a,i)=>{
+demoRoster.forEach((a,i)=>{
   const b=document.createElement('button');b.className='pill'+(i===0?' active':'');b.textContent=a.name.toUpperCase();
   b.addEventListener('click',()=>{document.querySelectorAll('#artistPills .pill').forEach(p=>p.classList.remove('active'));b.classList.add('active');buildRadar(i);});
   pillsWrap.appendChild(b);
@@ -591,15 +609,17 @@ function renderPF(tab){
     if(!holdings.length){body.innerHTML='<div class="pf-empty">No holdings yet. Back an artist to start your portfolio.</div>';return;}
     body.innerHTML=holdings.map(h=>{
       const a=artists.find(x=>x.id===h.artistId);
+      if(!a)return '';
       const value=h.shares*h.entry*(1+h.delta/100);
-      return `<div class="pf-row"><span class="pf-avatar">${esc(a.name.charAt(0))}</span><span class="pf-main"><span class="pf-name">${esc(a.name)}</span><span class="pf-meta">${h.shares} shares · ${h.date} · demo</span></span><canvas class="pf-spark" width="56" height="20" data-id="${a.id}"></canvas><span class="pf-val"><span class="pf-amount">${money(value)}</span><span class="pf-delta">+${h.delta}%</span></span></div>`;
+      return `<div class="pf-row"><span class="pf-avatar">${esc(initials(a.name))}</span><span class="pf-main"><span class="pf-name">${esc(a.name)}</span><span class="pf-meta">${h.shares} shares · ${h.date} · synthetic demo</span></span><canvas class="pf-spark" width="56" height="20" data-id="${a.id}"></canvas><span class="pf-val"><span class="pf-amount">${money(value)}</span><span class="pf-delta">+${h.delta}%</span></span></div>`;
     }).join('');
     body.querySelectorAll('.pf-spark').forEach(c=>drawSpark(c,artists.find(a=>a.id===+c.dataset.id).trend,'#4ade80'));
   }else{
     if(!watchlist.length){body.innerHTML='<div class="pf-empty">Watchlist empty. Tap the star beside any artist in the index.</div>';return;}
     body.innerHTML=watchlist.map(id=>{
       const a=artists.find(x=>x.id===id);
-      return `<div class="pf-row"><span class="pf-avatar">${esc(a.name.charAt(0))}</span><span class="pf-main"><span class="pf-name">${esc(a.name)}</span><span class="pf-meta">${esc(a.location)} · ${a.listeners.toLocaleString()} monthly listeners</span></span><button class="icon-btn unwatch" data-id="${a.id}" title="Remove from watchlist">★</button></div>`;
+      if(!a)return '';
+      return `<div class="pf-row"><span class="pf-avatar">${esc(initials(a.name))}</span><span class="pf-main"><span class="pf-name">${esc(a.name)}</span><span class="pf-meta">${esc(a.location)} · ${a.listeners.toLocaleString()} listeners · ${a.selfReported?'self-reported':'synthetic demo'}</span></span><button class="icon-btn unwatch" data-id="${a.id}" title="Remove from watchlist">★</button></div>`;
     }).join('');
     body.querySelectorAll('.unwatch').forEach(b=>b.addEventListener('click',()=>toggleWatch(+b.dataset.id)));
   }
@@ -609,7 +629,7 @@ document.querySelectorAll('#pfTabs .pf-tab').forEach(t=>t.addEventListener('clic
 function toggleWatch(id){
   const a=artists.find(x=>x.id===id);
   if(watchlist.includes(id)){watchlist=watchlist.filter(x=>x!==id);toast('Removed '+a.name+' from watchlist','info','info');}
-  else{watchlist.push(id);toast('Watching '+a.name+(a.selfReported?' — self-reported via backend intake':' — latest Spotify snapshot 3 Dec 2026'),'xp','xp');}
+  else{watchlist.push(id);toast('Watching '+a.name+(a.selfReported?' — self-reported via backend intake':' — synthetic demo data'),'xp','xp');}
   renderTable();renderPF(currentPFTab);
 }
 
@@ -622,16 +642,16 @@ function renderTable(){
     const left=a.sharesTotal-a.sharesSold;
     const tr=document.createElement('tr');
     const status=a.selfReported?'status self-reported':a.status==='Sold out'?'status sold':'status';
-    const img=a.image?`<img class="t-avatar" src="${esc(a.image)}" alt="" loading="lazy">`:`<span class="t-avatar t-initial" aria-hidden="true">${esc(a.name.charAt(0).toUpperCase())}</span>`;
-    const flag=a.selfReported?'<span class="sr-flag">self-reported</span>':'';
-    const listenersTitle=a.selfReported?'Self-reported monthly listeners · not independently verified':`Spotify monthly listeners · ${esc(isoDateText(a.metricsDate)||'3 Dec 2026')}`;
+    const srcLink=!a.synthetic&&a.spotifyUrl?`<a class="t-src" href="${esc(a.spotifyUrl)}" target="_blank" rel="noopener" title="Spotify artist link">↗</a>`:'';
+    const flag=a.selfReported?'<span class="sr-flag">self-reported</span>':'<span class="syn-flag">synthetic demo</span>';
+    const listenersTitle=a.selfReported?'Self-reported monthly listeners · not independently verified':'Synthetic demo monthly listeners · fictional placeholder data';
     const funding=hasDemoFunding(a);
-    const fundingCell=funding?`<td class="num" title="Simulated demo value">₦${a.raised.toLocaleString()}</td><td class="num" title="Simulated demo value">${left}</td>`:'<td class="num muted" title="No funding data — funding is simulated for the seeded demo roster only">—</td><td class="num muted" title="No funding data — funding is simulated for the seeded demo roster only">—</td>';
+    const fundingCell=funding?`<td class="num" title="Simulated demo value">₦${a.raised.toLocaleString()}</td><td class="num" title="Simulated demo value">${left}</td>`:'<td class="num muted" title="No funding data — funding is simulated for the seeded synthetic demo roster only">—</td><td class="num muted" title="No funding data — funding is simulated for the seeded synthetic demo roster only">—</td>';
     tr.innerHTML=`
       <td><span class="artist-cell">
         <button class="icon-btn star-btn ${watchlist.includes(a.id)?'active':''}" data-id="${a.id}" title="Watch artist">★</button>
-        ${img}
-        <span><span class="t-name-row"><span class="t-artist">${esc(a.name)}</span><a class="t-src" href="${esc(a.spotifyUrl)}" target="_blank" rel="noopener" title="Spotify source">↗</a></span><span class="t-genre">${esc(a.genre)}${flag}</span></span>
+        <span class="t-avatar t-initial" aria-hidden="true">${esc(initials(a.name))}</span>
+        <span><span class="t-name-row"><span class="t-artist">${esc(a.name)}</span>${srcLink}</span><span class="t-genre">${esc(a.genre)}${flag}</span></span>
         <button class="icon-btn ai-btn" data-id="${a.id}" title="AI analyst read">✦</button>
       </span></td>
       <td>${esc(a.location)}</td>
@@ -676,9 +696,9 @@ document.getElementById('copyRefBtn').addEventListener('click',async()=>{
   catch(e){toast('Copy failed','info','info');}
 });
 document.getElementById('profileShare').addEventListener('click',async()=>{
-  const text='Follow my underground artist portfolio on UG MARKET — @chioma, Instinct 78.4. ugmarket.xyz/r/chioma';
+  const text='Follow my UG Market demo profile — @chioma, Instinct 78.4. ugmarket.xyz/r/chioma';
   try{
-    if(navigator.share){await navigator.share({title:'UG MARKET profile',text});toast('Profile shared','xp','xp');}
+    if(navigator.share){await navigator.share({title:'UG Market profile',text});toast('Profile shared','xp','xp');}
     else{await navigator.clipboard.writeText(text);toast('Profile link copied','xp','xp');}
   }catch(e){toast('Sharing cancelled','info','info');}
 });
@@ -690,7 +710,7 @@ let labelActive=0;
 function openLabelView(){
   const wrap=document.getElementById('labelPills');
   if(!wrap.children.length){
-    verifiedArtists.forEach((a,i)=>{
+    demoRoster.forEach((a,i)=>{
       const b=document.createElement('button');b.className='pill'+(i===0?' active':'');b.textContent=a.name.toUpperCase();
       b.addEventListener('click',()=>{wrap.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));b.classList.add('active');renderLabel(i);});
       wrap.appendChild(b);
@@ -701,25 +721,23 @@ function openLabelView(){
 }
 function renderLabel(i){
   labelActive=i;
-  const a=verifiedArtists[i];
+  const a=demoRoster[i];
   document.getElementById('labelName').textContent=a.name;
   document.getElementById('labelGenre').textContent=a.genre+' · '+a.location;
-  document.getElementById('labelSpotify').href=a.spotifyUrl;
-  const img=document.getElementById('labelImg');
-  img.style.display='';img.src=a.image;img.alt=a.name;
-  img.onerror=()=>{img.style.display='none';};
+  document.getElementById('labelImg').textContent=initials(a.name);
+  document.getElementById('labelSource').textContent='SYNTHETIC DEMO PROFILE · PLACEHOLDER ID '+a.spotifyId+' · NOT REAL STREAMING DATA';
   const first=a.history[0],last=a.history[a.history.length-1];
   const growthPct=first[1]>0?((last[1]-first[1])/first[1]*100):null;
   const growthTxt=a.history.length<2?'—':(growthPct>=1000?Math.round(last[1]/first[1])+'×':(growthPct>=0?'+':'')+growthPct.toFixed(1)+'%');
-  const growthLabel=a.history.length<2?'Single verified snapshot':`Since ${monthLabel(first[0])}`;
+  const growthLabel=a.history.length<2?'Single synthetic demo point':`Since ${monthLabel(first[0])} (synthetic demo)`;
   const streams=a.topStreams>=1e6?(a.topStreams/1e6).toFixed(1)+'M':a.topStreams.toLocaleString();
   document.getElementById('labelStats').innerHTML=`
     <div class="label-stat"><div class="label-stat-label">Monthly listeners</div><div class="label-stat-val">${a.listeners.toLocaleString()}</div></div>
     <div class="label-stat"><div class="label-stat-label">Followers</div><div class="label-stat-val">${a.followers.toLocaleString()}</div></div>
-    <div class="label-stat"><div class="label-stat-label">Growth</div><div class="label-stat-val green" title="${growthLabel}">${growthTxt}</div></div>
+    <div class="label-stat"><div class="label-stat-label">Growth (demo)</div><div class="label-stat-val green" title="${esc(growthLabel)}">${growthTxt}</div></div>
     <div class="label-stat"><div class="label-stat-label">Top track streams</div><div class="label-stat-val">${streams}</div></div>`;
-  document.getElementById('labelTrack').innerHTML=`Top track: <b>${esc(a.topTrack)}</b> · ${a.topStreams.toLocaleString()} Spotify streams · captured 3 Dec 2026`;
-  document.getElementById('labelMilestones').innerHTML=a.milestones.map(m=>`<div class="label-ms"><span><b>${m.label}</b> — ${m.date}</span><span>${m.delta}</span></div>`).join('');
+  document.getElementById('labelTrack').innerHTML=`Synthetic demo top track: <b>${esc(a.topTrack)}</b> · ${a.topStreams.toLocaleString()} simulated streams · fictional catalog`;
+  document.getElementById('labelMilestones').innerHTML=a.milestones.map(m=>`<div class="label-ms"><span><b>${esc(m.label)}</b> — ${esc(m.date)}</span><span>${esc(m.delta)}</span></div>`).join('');
   if(!window.Chart)return;
   if(labelChart)labelChart.destroy();
   const pts=a.history.map(h=>({x:Date.parse(h[0]+'T00:00:00'),y:h[1]}));
@@ -728,7 +746,7 @@ function renderLabel(i){
     type:'line',
     data:{labels:[],datasets:[{data:pts,borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,.06)',borderWidth:1.5,pointRadius:pts.length===1?3:2,pointBackgroundColor:'#4ade80',pointBorderColor:'#090909',pointBorderWidth:1,fill:true,tension:.25,spanGaps:true}]},
     options:{responsive:true,maintainAspectRatio:false,animation:false,
-      plugins:{legend:{display:false},tooltip:{...tooltipStyle,callbacks:{title:items=>items.length?shortDate(items[0].parsed.x):'',label:c=>c.parsed.y.toLocaleString()+' monthly listeners'}}},
+      plugins:{legend:{display:false},tooltip:{...tooltipStyle,callbacks:{title:items=>items.length?shortDate(items[0].parsed.x)+' (synthetic demo)':'',label:c=>c.parsed.y.toLocaleString()+' synthetic listeners'}}},
       scales:{
         x:{...baseScales.x,min:pts[0].x-pad,max:pts[pts.length-1].x+pad,ticks:{...baseScales.x.ticks,callback:shortDate}},
         y:{...baseScales.y,suggestedMax:niceCeil(Math.max(...a.history.map(h=>h[1]))),ticks:{...baseScales.y.ticks,maxTicksLimit:5,callback:v=>v>=1e6?(v/1e6)+'M':v>=1e3?(v/1e3)+'k':v}}
@@ -738,30 +756,30 @@ function renderLabel(i){
 document.getElementById('openLabelView').addEventListener('click',openLabelView);
 
 /* =========================================================
-   AI SUMMARY
+   AI SUMMARY (SYNTHETIC DEMO READS)
 ========================================================= */
 const aiText={
-  1:'scottyolorin is the <b>largest audience in this index</b> at 810,577 monthly listeners, up <b>+264%</b> from the 222,400 captured in Dec 2025. <b>“GLACIER GIRL”</b> with DaveTheOracle and Kobilou is the record The FADER calls the scene’s definitive 2026 song. Followers (64,188) equal 7.9 per 100 listeners. Funding is simulated in this demo; the streaming figures are not.',
-  2:'Egertton carries <b>Benin City’s rage</b> into a punk-rap sound he calls <b>incantation music</b>. Spotify shows 345,955 monthly listeners and 20,608 followers. Only one verified snapshot exists, so growth is not chartable yet. The FADER highlights debut project <b>KARNAGE</b> and a co-sign from <b>Cruel Santino</b>. Watch for the next archived snapshot.',
-  3:'Monochrome is the <b>Abuja connector</b>: 471,524 monthly listeners, 44,658 followers, and a trap/amapiano/R&amp;B palette. Verified snapshots show <b>887 listeners in Jan 2025</b>, a <b>532×</b> rise. The NO11 collaboration <b>“HOW FAR”</b> became a runaway Abuja anthem in 2026. Momentum is historical, not a forecast.',
-  4:'Kobilou pairs a <b>Lagos afro-fusion</b> sound with a dentistry degree at Afe Babalola University. He has <b>473,899 monthly listeners</b>, up from 1.9K in Jun 2024 and 171.6K in Feb 2026. His verse on <b>“GLACIER GIRL”</b> and debut solo project <b>“Pretty Girls Love Lou”</b> anchor the story. Four verified snapshots support the trend.',
-  5:'Luwa.Mp4 is the <b>Ibadan experimentalist</b> building <b>Cyber-Phunk</b> from punk, hyperpop and trap. At 54,413 monthly listeners he is the smallest audience in this index, but Music Metrics Vault shows <b>+14.7%</b> over the last 28 days. The FADER points to <b>punkstA*</b> and <b>PS Specimen</b> as his defining projects. Early-stage, high-variance profile.',
-  6:'Zaylevelten has the <b>highest verified growth multiple</b> here: 778,497 monthly listeners versus 1,000 in Jun 2024, roughly <b>778×</b>. The FADER credits the <b>“Guide Pass”</b> mixtape with soundtracking the underground’s ascent. Followers (187,478) are the highest in the index, and engagement is 24.1 per 100 listeners. Momentum is historical, not a forecast.',
-  7:'DaveTheOracle moved from <b>2,100 monthly listeners in Nov 2025</b> to <b>587,554</b> today, about <b>280×</b>. He is one of the three voices on <b>“GLACIER GIRL”</b>. Followers (20,700) lag the listener base, so the next signal to watch is conversion rather than raw reach. The 2025 baseline is a single archived snapshot.',
-  8:'WAVE$TAR pairs <b>alternative rap</b> with street-fashion imagery and a catalog led by <b>“Escaladizzy”</b> at 27.7M Spotify streams. Monthly listeners stand at 730,620, up from 6,900 in Feb 2025 and 545,200 in Oct 2026. The path has been volatile, including 682K in Mar 2026, so the current <b>+34% rebound</b> is the signal to verify next.'
+  1:'<b>KolaVibe</b> is a <b>fictional synthetic demo profile</b> representing the largest audience in this placeholder index at 412,800 monthly listeners, up <b>+390.3%</b> from a simulated 84,200 baseline in Sep 2025. Fictional track <b>“Third Mainland Echo”</b> carries 3.42M simulated streams, with 38,400 synthetic followers (9.3 per 100 listeners). All metrics and funding figures here are synthetic demo values.',
+  2:'<b>Zuri Echo</b> is a <b>fictional synthetic demo profile</b> modelling the highest growth multiple in this index: 358,400 monthly listeners versus a 2,400 synthetic baseline in Jan 2025 (<b>149×</b>). Based in Abuja with an Alté / Synth-R&amp;B tag, the profile carries the highest synthetic follower count (61,200; 17.1 per 100 listeners) and simulated breakout track <b>“Harmattan Static”</b>. All figures are synthetic demo data.',
+  3:'<b>OluwaSynth</b> is a <b>fictional synthetic demo profile</b> illustrating Lagos Afro-electronic / Cyber-phunk discovery at 294,600 monthly listeners and 29,800 followers. The five-point synthetic curve rises <b>25×</b> from 11,800 in May 2025, anchored by fictional single <b>“Ikeja Circuit”</b> (2.76M simulated streams). All metrics shown are synthetic demo placeholders.',
+  4:'<b>Teniola Dusk</b> is a <b>fictional synthetic demo profile</b> set in Ibadan’s Alté / Soul-rap lane with 226,100 monthly listeners and 24,900 followers (11.0 per 100 listeners). Across four synthetic data points since Apr 2025, reach grows <b>36×</b> alongside fictional track <b>“Bodija Rain”</b>. All numbers are synthetic demo data, not live streaming telemetry.',
+  5:'<b>Boma Static</b> is a <b>fictional synthetic demo profile</b> from Port Harcourt (Street-hop / Afro-grime) with 189,500 monthly listeners and 15,200 followers. Only a <b>single synthetic point</b> exists, demonstrating how UG Market suppresses growth and momentum scores until comparable snapshots are logged. All metrics are synthetic placeholders.',
+  6:'<b>Nadia Alté</b> is a <b>fictional synthetic demo profile</b> in Benin City blending Alté and indie Afro-pop at 148,200 monthly listeners and 21,400 followers (14.4 per 100 listeners). The four-point synthetic curve rises <b>+901.4%</b> from Aug 2025 behind fictional EP <b>“Bronze Hour”</b>. All figures are synthetic demo data.',
+  7:'<b>Seyi Drift</b> is a <b>fictional synthetic demo profile</b> representing Enugu’s Amapiano-trap and street-hop scene at 112,400 monthly listeners and 11,800 followers. The simulated trajectory climbs <b>+504.3%</b> since Nov 2025 behind fictional club track <b>“Coal City Nightline”</b>. All figures are synthetic demo placeholders.',
+  8:'<b>Dami Pulse</b> is a <b>fictional synthetic demo profile</b> modelling an early-stage Abeokuta experimental rap act under 100K reach (43,400 monthly listeners, 7,900 followers). At <b>18.2 followers per 100 listeners</b> and +27.3% over recent synthetic points behind <b>“Olumo Tape 04”</b>, this illustrates high-engagement early discovery in the demo UI.'
 };
 function liveAiText(a){
-  return `<b>${esc(a.name)}</b> was approved through the UG MARKET intake review queue. The listed monthly listeners (<b>${a.listeners.toLocaleString()}</b>) are <b>self-reported</b> and not yet independently verified. Only one snapshot exists, so there is no growth or momentum reading yet. Funding is not simulated for intake artists.`;
+  return `<b>${esc(a.name)}</b> was approved through the UG Market intake review queue. The listed monthly listeners (<b>${a.listeners.toLocaleString()}</b>) are <b>self-reported</b> and not yet independently verified. Only one snapshot exists, so there is no growth or momentum reading yet. Funding is not simulated for intake artists.`;
 }
 function openAI(id){
   const a=artists.find(x=>x.id===id);
   document.getElementById('aiTitle').textContent=a.name;
-  document.getElementById('aiSub').textContent=a.genre+' · '+a.location+' · '+(a.selfReported?'self-reported via backend intake':'Spotify snapshot 3 Dec 2026');
+  document.getElementById('aiSub').textContent=a.genre+' · '+a.location+' · '+(a.selfReported?'self-reported via backend intake':'synthetic demo data');
   document.getElementById('aiBody').innerHTML=aiText[id]||liveAiText(a);
   document.getElementById('aiMetrics').innerHTML=`
-    <div class="ai-metric"><div class="ai-metric-label">Listeners</div><div class="ai-metric-val">${a.listeners.toLocaleString()}</div></div>
-    <div class="ai-metric"><div class="ai-metric-label">Followers</div><div class="ai-metric-val">${a.followers.toLocaleString()}</div></div>
-    <div class="ai-metric"><div class="ai-metric-label">Momentum</div><div class="ai-metric-val">${a.selfReported?'—':a.metrics[4]+'/100'}</div></div>`;
+    <div class="ai-metric"><div class="ai-metric-label">${a.selfReported?'Listeners (self-reported)':'Listeners (demo)'}</div><div class="ai-metric-val">${a.listeners.toLocaleString()}</div></div>
+    <div class="ai-metric"><div class="ai-metric-label">${a.selfReported?'Followers':'Followers (demo)'}</div><div class="ai-metric-val">${a.followers.toLocaleString()}</div></div>
+    <div class="ai-metric"><div class="ai-metric-label">${a.selfReported?'Momentum':'Momentum (demo)'}</div><div class="ai-metric-val">${a.selfReported?'—':a.metrics[4]+'/100'}</div></div>`;
   openModal('aiModal');
 }
 
@@ -795,13 +813,13 @@ function renderCmdk(){
   const input=document.getElementById('cmdkInput');
   const q=input.value.trim().toLowerCase();
   let cmds=getCommands();
-  if(q.includes('fast')||q.includes('grow'))cmds=[{group:'Answer',label:'Highest verified growth — Zaylevelten (778× since Jun 2024)',action:()=>openAI(6)},...cmds];
-  if(q.includes('big')||q.includes('large'))cmds=[{group:'Answer',label:'Largest audience — scottyolorin (810,577 monthly listeners)',action:()=>openAI(1)},...cmds];
+  if(q.includes('fast')||q.includes('grow'))cmds=[{group:'Answer',label:'Highest synthetic growth — Zuri Echo (149× in demo curve)',action:()=>openAI(2)},...cmds];
+  if(q.includes('big')||q.includes('large'))cmds=[{group:'Answer',label:'Largest synthetic audience — KolaVibe (412,800 demo listeners)',action:()=>openAI(1)},...cmds];
   const filtered=q?cmds.filter(c=>c.label.toLowerCase().includes(q)):cmds;
   cmdItems=filtered.slice(0,40);
   if(cmdActive>=cmdItems.length)cmdActive=Math.max(0,cmdItems.length-1);
   const list=document.getElementById('cmdkList');
-  if(!cmdItems.length){list.innerHTML='<div class="cmdk-empty">No results. Try “growth”, “profile”, or an artist name.</div>';return;}
+  if(!cmdItems.length){list.innerHTML='<div class="cmdk-empty">No results. Try “growth”, “profile”, or a demo artist name.</div>';return;}
   let html='',last='';
   cmdItems.forEach((c,i)=>{
     if(c.group!==last){html+=`<div class="cmdk-group">${c.group}</div>`;last=c.group;}
@@ -851,7 +869,7 @@ document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',(
    CLOCKS + LIVE TICK
 ========================================================= */
 function clock(){
-  document.getElementById('syncClock').textContent='Spotify snapshot — 3 Dec 2026';
+  document.getElementById('syncClock').textContent='synthetic demo — 0 verified';
   const asof=document.getElementById('asofAgo');
   if(asof)asof.textContent=relTime(lastSync);
   updateFeedTimes();
@@ -863,7 +881,7 @@ setInterval(()=>{
   if(Math.random()<.35){
     const u=['Tobi_00','Adaeze','SoundDigga','PH_Listener','LagosFan'][Math.floor(Math.random()*5)];
     const funded=artists.filter(hasDemoFunding);const b=funded[Math.floor(Math.random()*funded.length)];
-    addFeed('buy',`<b>${esc(u)}</b> backed ${esc(b.name)}`);
+    addFeed('buy',`<b>${esc(u)}</b> backed ${esc(b.name)} (demo)`);
   }
 },9000);
 

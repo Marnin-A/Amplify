@@ -13,7 +13,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-node --disable-warning=ExperimentalWarning server.js --open
+node --disable-warning=ExperimentalWarning --experimental-strip-types server.ts --open
 
 echo.
 echo The backend has stopped.

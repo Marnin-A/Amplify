@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UG MARKET — Underground Artist Data Terminal</title>
+<title>UG Market — Underground Artist Data Terminal (Synthetic Demo)</title>
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/terminal.css">
@@ -14,7 +14,7 @@
 <div class="boot" id="boot">
   <div class="boot-logo">UG MARKET<span class="dot"></span></div>
   <div class="boot-bar"><i id="bootBar"></i></div>
-  <div class="boot-status" id="bootStatus">SYNCING ARTIST DATA</div>
+  <div class="boot-status" id="bootStatus">LOADING SYNTHETIC DEMO</div>
 </div>
 
 <!-- SCROLL PROGRESS -->
@@ -31,7 +31,7 @@
 <!-- COMMAND PALETTE -->
 <div class="cmdk-backdrop" id="cmdk">
   <div class="cmdk">
-    <input class="cmdk-input" id="cmdkInput" type="text" placeholder="Search artists, jump to sections, or ask a question…" autocomplete="off">
+    <input class="cmdk-input" id="cmdkInput" type="text" placeholder="Search synthetic demo artists, jump to sections, or ask a question…" autocomplete="off">
     <div class="cmdk-list" id="cmdkList"></div>
     <div class="cmdk-footer">
       <span>↑↓ navigate</span><span>↵ select</span><span>esc close</span>
@@ -80,7 +80,7 @@
       <div class="prof-avatar">C</div>
       <div>
         <div class="prof-name">Chioma A.</div>
-        <div class="prof-handle">@chioma · Abuja, NG</div>
+        <div class="prof-handle">@chioma · Abuja, NG · demo profile</div>
       </div>
     </div>
     <div class="prof-stats">
@@ -97,10 +97,10 @@
         <div class="prof-stat-val" id="profBadges">2</div>
       </div>
     </div>
-    <div class="prof-section-label">Earliest picks</div>
+    <div class="prof-section-label">Earliest demo picks</div>
     <div class="prof-picks">
-      <div><span>scottyolorin</span><span>12 Nov 2026</span></div>
-      <div><span>Luwa.Mp4</span><span>03 Oct 2026</span></div>
+      <div><span>KolaVibe</span><span>12 Nov 2026</span></div>
+      <div><span>Dami Pulse</span><span>03 Oct 2026</span></div>
     </div>
     <div class="prof-section-label">Badges</div>
     <div class="prof-badges" id="profBadgeRow"></div>
@@ -120,14 +120,14 @@
 <div class="modal-backdrop" id="labelModal">
   <div class="label-sheet">
     <button class="modal-close" data-close="labelModal">✕</button>
-    <div class="label-brand">UG MARKET · LABEL VIEW · READ-ONLY</div>
+    <div class="label-brand">UG MARKET · LABEL VIEW · SYNTHETIC DEMO DATA</div>
     <div class="label-top">
       <div class="label-id">
-        <img id="labelImg" class="label-img" alt="">
+        <div id="labelImg" class="label-img t-initial" aria-hidden="true">KO</div>
         <div>
-          <div class="label-name" id="labelName">scottyolorin</div>
-          <div class="label-genre" id="labelGenre">Hip-hop · Street-hop · Nigeria</div>
-          <a class="label-src" id="labelSpotify" href="#" target="_blank" rel="noopener">Open on Spotify ↗</a>
+          <div class="label-name" id="labelName">KolaVibe</div>
+          <div class="label-genre" id="labelGenre">Alté · Afro-fusion · Lagos</div>
+          <span class="label-src synthetic" id="labelSource">SYNTHETIC DEMO PROFILE · NOT REAL STREAMING DATA</span>
         </div>
       </div>
     </div>
@@ -135,12 +135,10 @@
     <div class="label-stats" id="labelStats"></div>
     <div class="label-track" id="labelTrack"></div>
     <div class="label-chart"><canvas id="labelChart"></canvas></div>
-    <div class="prof-section-label">Verified timeline</div>
+    <div class="prof-section-label">Synthetic demo timeline</div>
     <div class="label-milestones" id="labelMilestones"></div>
     <div class="label-foot">
-      Monthly listeners, followers and top-track streams: Spotify artist pages, captured 3 Dec 2026.
-      Historical points: <a href="https://web.archive.org/" target="_blank" rel="noopener">Wayback Machine</a> and <a href="https://www.musicmetricsvault.com/" target="_blank" rel="noopener">Music Metrics Vault</a>. Career context: <a href="https://www.thefader.com/2026/10/05/nigeria-ug-scene-list-danpapa-gta-scottyolorin" target="_blank" rel="noopener">The FADER, 5 Oct 2026</a>.
-      Funding figures are simulated and excluded from this view. This document is a data summary, not a valuation or investment recommendation.
+      SYNTHETIC DEMO DATA — UG Market. All 8 seeded artists, placeholder IDs, monthly listeners, followers, track titles and timelines in this demo view are fictional placeholder records (0 verified Spotify snapshots, 0 third-party artist photos). Funding figures are simulated and excluded from this view. This document is an interface demonstration, not a valuation or investment recommendation.
     </div>
   </div>
 </div>
@@ -149,7 +147,7 @@
 <div class="modal-backdrop" id="aiModal">
   <div class="ai-card">
     <button class="modal-close" data-close="aiModal">✕</button>
-    <div class="ai-badge">✦ AI analyst</div>
+    <div class="ai-badge">✦ AI analyst · demo</div>
     <div class="ai-title" id="aiTitle"></div>
     <div class="ai-sub" id="aiSub"></div>
     <div class="ai-body" id="aiBody"></div>
@@ -178,41 +176,41 @@
   <!-- TICKER -->
   <div class="ticker">
     <div class="ticker-track" id="tickerTrack">
-      <span>VERIFIED GROWTH <em>first → latest snapshot</em></span>
-      <span>SCOTTYOLORIN <em class="up">▲ 264.5% · 810.6K</em></span>
-      <span>ZAYLEVELTEN <em class="up">▲ 778× · 778.5K</em></span>
-      <span>WAVE$TAR <em class="up">▲ 106× · 730.6K</em></span>
-      <span>DAVETHEORACLE <em class="up">▲ 280× · 587.6K</em></span>
-      <span>KOBILOU <em class="up">▲ 249× · 473.9K</em></span>
-      <span>MONOCHROME <em class="up">▲ 532× · 471.5K</em></span>
-      <span>EGERTTON <em>345,955 · single snapshot</em></span>
-      <span>LUWA.MP4 <em class="up">▲ 14.7% · 54.4K</em></span>
-      <span>TOTAL VERIFIED <em class="up">4.25M monthly listeners</em></span>
+      <span>SYNTHETIC DEMO DATA <em>UG Market · fictional artists</em></span>
+      <span>KOLAVIBE <em class="up">▲ +390.3% · 412.8K (demo)</em></span>
+      <span>ZURI ECHO <em class="up">▲ 149× · 358.4K (demo)</em></span>
+      <span>OLUWASYNTH <em class="up">▲ 25× · 294.6K (demo)</em></span>
+      <span>TENIOLA DUSK <em class="up">▲ 36× · 226.1K (demo)</em></span>
+      <span>BOMA STATIC <em>189,500 · single demo point</em></span>
+      <span>NADIA ALTÉ <em class="up">▲ +901.4% · 148.2K (demo)</em></span>
+      <span>SEYI DRIFT <em class="up">▲ +504.3% · 112.4K (demo)</em></span>
+      <span>DAMI PULSE <em class="up">▲ +27.3% · 43.4K (demo)</em></span>
+      <span>TOTAL SYNTHETIC DEMO <em class="up">1.79M listeners · 0 verified</em></span>
       <span>YOU <em class="up">▲ +5 XP</em></span>
     </div>
   </div>
 
-  <!-- INDUSTRY NEWS -->
+  <!-- DEMO FEED -->
   <div class="news-bar">
-    <div class="news-label">Industry</div>
+    <div class="news-label">Demo Feed</div>
     <div class="news-track-wrap">
       <div class="news-track" id="newsTrack">
-        <span><em>FADER</em> 10 artists shaping Nigeria’s underground scene right now · 5 Oct 2026</span>
-        <span><em>FADER</em> scottyolorin, DaveTheOracle &amp; Kobilou’s “GLACIER GIRL” became the scene’s definitive 2026 song</span>
-        <span><em>FADER</em> Zaylevelten’s “Guide Pass” mixtape soundtracked the underground’s ascent</span>
-        <span><em>FADER</em> Egertton’s “KARNAGE” earned a co-sign from Alté icon Cruel Santino</span>
-        <span><em>FADER</em> Luwa.Mp4’s Cyber-Phunk draws on punk, hyperpop and trap</span>
-        <span><em>FADER</em> Monochrome’s “HOW FAR” with NO11 became a runaway Abuja anthem</span>
-        <span><em>FADER</em> Kobilou balances dentistry studies with a rising music career</span>
-        <span><em>PULSE</em> 10 Nigerian artists to watch out for in 2026</span>
-        <span><em>FADER</em> Traffic Club’s inaugural edition celebrated Nigeria’s underground stars</span>
+        <span><em>SYNTHETIC</em> SYNTHETIC DEMO DATA — UG Market: all 8 seeded artists and curves below are fictional placeholders</span>
+        <span><em>DEMO</em> KolaVibe’s fictional track “Third Mainland Echo” illustrates a Lagos Alté demo profile</span>
+        <span><em>DEMO</em> Zuri Echo’s synthetic “Harmattan Static” models an Abuja high-engagement breakout curve</span>
+        <span><em>DEMO</em> OluwaSynth’s “Ikeja Circuit” illustrates Afro-electronic underground growth tracking</span>
+        <span><em>DEMO</em> Teniola Dusk’s “Bodija Rain” models multi-point synthetic listener history in Ibadan</span>
+        <span><em>DEMO</em> Boma Static’s single demo point shows how UG Market flags sparse baselines honestly</span>
+        <span><em>DEMO</em> Nadia Alté (“Bronze Hour”) and Seyi Drift (“Coal City Nightline”) illustrate Benin City &amp; Enugu profiles</span>
+        <span><em>DEMO</em> Dami Pulse (“Olumo Tape 04”) models an early-stage under-100K synthetic profile in Abeokuta</span>
+        <span><em>INTAKE</em> Real artists approved through UG Market intake appear live and remain labelled self-reported until verified</span>
       </div>
     </div>
   </div>
 
   <!-- HERO -->
   <section class="hero" data-reveal>
-    <div class="eyebrow">Underground artist data terminal</div>
+    <div class="eyebrow">SYNTHETIC DEMO DATA — UG Market · Underground artist data terminal</div>
     <h1>Data infrastructure for the next wave of sound.</h1>
     <p class="hero-sub">
       Track growth across platforms, verify momentum, and back underground artists
@@ -224,30 +222,30 @@
   <section class="kpis" id="homebase" data-reveal>
     <div class="kpi">
       <div class="kpi-label">Artists tracked</div>
-      <div class="kpi-value"><span class="counter" data-target="8" id="kpiArtists">0</span> <span class="kpi-delta" id="deltaArtists">Spotify verified</span></div>
+      <div class="kpi-value"><span class="counter" data-target="8" id="kpiArtists">0</span> <span class="kpi-delta demo" id="deltaArtists">synthetic demo</span></div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Total raised</div>
-      <div class="kpi-value">₦<span class="counter" data-target="856000">0</span> <span class="kpi-delta demo">demo</span></div>
+      <div class="kpi-value">₦<span class="counter" data-target="776000">0</span> <span class="kpi-delta demo">simulated demo</span></div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Monthly listeners</div>
-      <div class="kpi-value"><span class="counter" data-target="4253039" id="kpiListeners">0</span> <span class="kpi-delta" id="deltaListeners">snapshot</span></div>
+      <div class="kpi-value"><span class="counter" data-target="1785400" id="kpiListeners">0</span> <span class="kpi-delta demo" id="deltaListeners">synthetic demo · 0 verified</span></div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Active supporters</div>
-      <div class="kpi-value"><span class="counter" data-target="1610">0</span> <span class="kpi-delta demo" id="deltaSupporters">demo</span></div>
+      <div class="kpi-value"><span class="counter" data-target="1240">0</span> <span class="kpi-delta demo" id="deltaSupporters">simulated demo</span></div>
     </div>
   </section>
 
   <div class="data-banner" data-reveal>
     <span class="db-dot"></span>
-    <span><b>Streaming data</b> — Spotify monthly listeners, followers and top-track streams, captured 3 Dec 2026. <b>Intake</b> — artists approved in the backend appear live in the index and are labelled self-reported until verified. <b>Demo layer</b> — funding, shares and supporter activity are simulated.</span>
+    <span><b>SYNTHETIC DEMO DATA — UG Market</b> — All 8 seeded artists, monthly listeners, followers, tracks and timelines are fictional placeholder records (0 verified streaming snapshots, 0 third-party artist photos). <b>Intake</b> — artists approved in the backend appear live in the index and are labelled self-reported until verified. <b>Demo layer</b> — funding, shares and supporter activity are simulated.</span>
   </div>
 
   <div class="asof">
     <span class="live-dot"></span>
-    Spotify snapshot · 3 Dec 2026 · intake artists live from the backend
+    SYNTHETIC DEMO DATA · UG Market · 0 verified snapshots · intake artists live from backend
   </div>
 
   <!-- FAN STATUS -->
@@ -291,7 +289,7 @@
   <div class="section-head" data-reveal id="growth">
     <div class="section-title"><span class="idx">01</span> Growth comparison</div>
     <div class="section-note">
-      <span class="live-dot"></span>verified data · <button class="link-btn label-view-btn" id="openLabelView">Open label view ↗</button>
+      <span class="live-dot"></span>synthetic demo data · <button class="link-btn label-view-btn" id="openLabelView">Open label view ↗</button>
     </div>
   </div>
 
@@ -299,8 +297,8 @@
     <div class="card chart-main" data-reveal data-tilt>
       <div class="chart-head">
         <div>
-          <div class="card-title">Monthly listeners</div>
-          <div class="card-sub flush">Verified Spotify snapshots · not evenly spaced · funding simulated</div>
+          <div class="card-title">Monthly listeners <span class="soft">(synthetic demo)</span></div>
+          <div class="card-sub flush">Fictional synthetic demo curves · 0 verified snapshots · funding simulated</div>
         </div>
         <div class="chart-tools">
           <button class="tool-btn range-btn" data-range="30">30D</button>
@@ -312,7 +310,7 @@
       </div>
 
       <div class="compare-panel hidden" id="comparePanel">
-        <div class="compare-label">Select two artists to normalize</div>
+        <div class="compare-label">Select two synthetic demo artists to normalize</div>
         <div id="compareItems"></div>
         <button class="compare-clear" id="compareClear">Clear</button>
       </div>
@@ -331,7 +329,7 @@
 
       <div class="card side-card" data-reveal>
         <div class="card-title">Artist profile</div>
-        <div class="card-sub">Derived from verified snapshots · 0–100</div>
+        <div class="card-sub">Derived from synthetic demo data · 0–100</div>
         <div class="artist-pills" id="artistPills"></div>
         <div class="side-holder"><canvas id="radarChart"></canvas></div>
       </div>
@@ -365,7 +363,7 @@
   <!-- REWARDS -->
   <div class="section-head" data-reveal id="rewards">
     <div class="section-title"><span class="idx">03</span> Fan rewards</div>
-    <div class="section-note"><span class="live-dot"></span>season 01</div>
+    <div class="section-note"><span class="live-dot"></span>season 01 · demo</div>
   </div>
 
   <div class="grid-rewards">
@@ -377,7 +375,7 @@
 
     <div class="card" data-reveal>
       <div class="card-title">Top scouts</div>
-      <div class="card-sub">Ranked by Talent Instinct Score.</div>
+      <div class="card-sub">Ranked by Talent Instinct Score (demo).</div>
       <div class="lb-tabs" id="lbTabs">
         <button class="lb-tab active" data-period="weekly">Weekly</button>
         <button class="lb-tab" data-period="monthly">Monthly</button>
@@ -391,7 +389,7 @@
   <section class="table-card" id="index">
     <div class="section-head" data-reveal>
       <div class="section-title"><span class="idx">04</span> Artist index</div>
-      <div class="section-note" id="syncClock">snapshot — 3 Dec 2026</div>
+      <div class="section-note" id="syncClock">synthetic demo — 0 verified</div>
     </div>
     <div class="card" data-reveal>
       <div class="table-wrap">
@@ -411,13 +409,13 @@
         </table>
       </div>
       <div class="data-note">
-        <b>Sources</b> — monthly listeners, followers and top-track streams: Spotify artist pages, 3 Dec 2026. Historical points: <a href="https://web.archive.org/" target="_blank" rel="noopener">Wayback Machine</a> and <a href="https://www.musicmetricsvault.com/" target="_blank" rel="noopener">Music Metrics Vault</a>. Career context: <a href="https://www.thefader.com/2026/10/05/nigeria-ug-scene-list-danpapa-gta-scottyolorin" target="_blank" rel="noopener">The FADER, 5 Oct 2026</a>. Raised and shares are simulated demo values. Artists approved through backend intake appear live and are marked self-reported until verified.
+        <b>SYNTHETIC DEMO DATA — UG Market</b> — All 8 seeded artists, placeholder IDs, monthly listeners, followers, top tracks and trend curves are fictional synthetic demo values (0 verified Spotify snapshots). Raised and shares are simulated demo values. Artists approved through backend intake appear live and are marked self-reported until verified.
       </div>
     </div>
   </section>
 
   <footer>
-    <div>UG MARKET © 2026 — independent artist data layer</div>
+    <div>UG Market © 2026 — synthetic demo build · independent artist data layer</div>
     <div><a href="/apply">Artist intake</a> &nbsp;·&nbsp; <a href="/admin">Admin</a> &nbsp;·&nbsp; <a href="/api/health">API status</a></div>
   </footer>
 </div>

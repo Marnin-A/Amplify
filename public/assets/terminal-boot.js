@@ -2,7 +2,7 @@
    BOOT — runs first, never waits for CDN
 ========================================================= */
 const bootEl=document.getElementById('boot'),bootBar=document.getElementById('bootBar'),bootStatus=document.getElementById('bootStatus');
-const bootMsgs=['SYNCING ARTIST DATA','VERIFYING MILESTONES','CHECKING SNAPSHOTS'];
+const bootMsgs=['LOADING SYNTHETIC DEMO','PREPARING DEMO CHARTS','INITIALISING UG MARKET'];
 let bootIndex=0;
 const bootTimer=setInterval(()=>{
   bootIndex++;
