@@ -861,13 +861,16 @@ export function start(): AppInstance {
     console.log(`  Apply     ${url}/apply`);
     console.log(`  Admin     ${url}/admin`);
     console.log(`  Database  ${app.dbPath}`);
-    if (app.tokenInfo.source === 'env') {
+    const tokenInfo = app.tokenInfo;
+    if (tokenInfo.source === 'env') {
       console.log('  Admin token  (from ADMIN_TOKEN)');
-    } else if (app.tokenInfo.source === 'explicit') {
+    } else if (tokenInfo.source === 'explicit') {
       console.log('  Admin token  (provided by the test harness)');
     } else {
       console.log(`  Admin token (keep private): ${app.adminToken}`);
-      console.log(`  Token file: ${app.tokenInfo.path}`);
+      if ('path' in tokenInfo) {
+        console.log(`  Token file: ${tokenInfo.path}`);
+      }
     }
     console.log('');
     console.log('  Press Ctrl+C to stop.');
