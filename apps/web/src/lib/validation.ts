@@ -134,7 +134,7 @@ export function parseSpotifyArtistUrl(raw: unknown): ParsedSpotifyArtist | null 
 
   // Allow optional locale prefix like /intl-en/artist/<id>
   const segments = parsed.pathname.split('/').filter(Boolean);
-  let artistIndex = segments.indexOf('artist');
+  const artistIndex = segments.indexOf('artist');
   if (artistIndex === -1) return null;
   if (artistIndex > 1) return null;
   if (artistIndex === 1 && !/^intl-[a-z]{2}(?:-[a-z]{2})?$/i.test(segments[0] ?? '')) {

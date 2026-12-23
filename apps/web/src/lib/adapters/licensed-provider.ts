@@ -85,7 +85,7 @@ export class LicensedProviderAdapter implements MetricAdapter {
     Object.freeze(this);
   }
 
-  async fetch(_input: FetchInput): Promise<RawObservation[]> {
+  async fetch(input: FetchInput): Promise<RawObservation[]> {
     if (!this.rights.licenceReference) {
       throw new RightsGateError(
         'PUBLIC_DISPLAY_RESTRICTED',
@@ -93,6 +93,7 @@ export class LicensedProviderAdapter implements MetricAdapter {
       );
     }
     // Live HTTP integration is intentionally deferred to Phase 5 after written contract sign-off.
+    void input;
     return [];
   }
 
