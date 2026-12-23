@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
-import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils.ts';
-import { getSessionFromRequest, hashClientIp, requireAdminMfa } from '@/lib/auth.ts';
-import { rejectAdminApplication } from '@/lib/data-service.ts';
+import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils';
+import { getSessionFromRequest, hashClientIp, requireAdminMfa } from '@/lib/auth';
+import { rejectAdminApplication } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 

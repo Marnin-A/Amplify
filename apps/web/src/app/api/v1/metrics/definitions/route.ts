@@ -1,6 +1,6 @@
-import { createRequestId, jsonOk } from '@/lib/api-utils.ts';
-import { getMetricDefinitions } from '@/lib/data-service.ts';
-import { UG_SIGNAL_MODEL_V1 } from '@/lib/signal-score.ts';
+import { createRequestId, jsonOk } from '@/lib/api-utils';
+import { getMetricDefinitions } from '@/lib/data-service';
+import { UG_SIGNAL_MODEL_V1 } from '@/lib/signal-score';
 
 export const dynamic = 'force-dynamic';
 

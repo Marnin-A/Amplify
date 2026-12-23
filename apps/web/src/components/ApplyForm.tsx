@@ -2,6 +2,14 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 
 interface SubmitState {
   kind: 'idle' | 'submitting' | 'success' | 'error';
@@ -96,16 +104,20 @@ export function ApplyForm() {
   }
 
   return (
-    <form className="form" onSubmit={handleSubmit} noValidate>
+    <form className="space-y-5" onSubmit={handleSubmit} noValidate>
       {state.kind === 'error' && (
-        <div className="banner banner-error" role="alert">
-          {state.message}
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Submission Error</AlertTitle>
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
       )}
       {state.kind === 'success' && (
-        <div className="banner banner-success" role="status">
-          {state.message}
-        </div>
+        <Alert variant="success">
+          <CheckCircle2 className="h-4 w-4" />
+          <AlertTitle>Claim Received</AlertTitle>
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
       )}
 
       {/* Honeypot field hidden off-screen */}
@@ -122,13 +134,10 @@ export function ApplyForm() {
         />
       </div>
 
-      <div className="field">
-        <label htmlFor="claim-artist-name" className="label">
-          Artist / Stage Name *
-        </label>
-        <input
+      <div className="space-y-2">
+        <Label htmlFor="claim-artist-name">Artist / Stage Name *</Label>
+        <Input
           id="claim-artist-name"
-          className="input"
           required
           maxLength={80}
           value={artistName}
@@ -137,15 +146,12 @@ export function ApplyForm() {
         />
       </div>
 
-      <div className="grid grid-2">
-        <div className="field">
-          <label htmlFor="claim-email" className="label">
-            Contact Email *
-          </label>
-          <input
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="claim-email">Contact Email *</Label>
+          <Input
             id="claim-email"
             type="email"
-            className="input"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -153,14 +159,11 @@ export function ApplyForm() {
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="claim-phone" className="label">
-            Phone (Optional)
-          </label>
-          <input
+        <div className="space-y-2">
+          <Label htmlFor="claim-phone">Phone (Optional)</Label>
+          <Input
             id="claim-phone"
             type="tel"
-            className="input"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+234 800 000 0000"
@@ -168,14 +171,11 @@ export function ApplyForm() {
         </div>
       </div>
 
-      <div className="grid grid-2">
-        <div className="field">
-          <label htmlFor="claim-city" className="label">
-            City / Scene
-          </label>
-          <input
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="claim-city">City / Scene</Label>
+          <Input
             id="claim-city"
-            className="input"
             maxLength={80}
             value={city}
             onChange={(e) => setCity(e.target.value)}
@@ -183,13 +183,10 @@ export function ApplyForm() {
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="claim-genre" className="label">
-            Genre(s)
-          </label>
-          <input
+        <div className="space-y-2">
+          <Label htmlFor="claim-genre">Genre(s)</Label>
+          <Input
             id="claim-genre"
-            className="input"
             maxLength={120}
             value={genre}
             onChange={(e) => setGenre(e.target.value)}
@@ -198,14 +195,13 @@ export function ApplyForm() {
         </div>
       </div>
 
-      <div className="field">
-        <label htmlFor="claim-spotify" className="label">
-          Spotify Artist URL *
-        </label>
-        <input
+      <Separator />
+
+      <div className="space-y-2">
+        <Label htmlFor="claim-spotify">Spotify Artist URL *</Label>
+        <Input
           id="claim-spotify"
           type="url"
-          className="input"
           required
           value={spotifyUrl}
           onChange={(e) => setSpotifyUrl(e.target.value)}
@@ -213,30 +209,24 @@ export function ApplyForm() {
         />
       </div>
 
-      <div className="grid grid-2">
-        <div className="field">
-          <label htmlFor="claim-youtube" className="label">
-            YouTube Channel URL (Optional)
-          </label>
-          <input
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="claim-youtube">YouTube Channel URL (Optional)</Label>
+          <Input
             id="claim-youtube"
             type="url"
-            className="input"
             value={youtubeUrl}
             onChange={(e) => setYoutubeUrl(e.target.value)}
             placeholder="https://www.youtube.com/channel/UC... or /@handle"
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="claim-listeners" className="label">
-            Self-Reported Monthly Listeners (Optional)
-          </label>
-          <input
+        <div className="space-y-2">
+          <Label htmlFor="claim-listeners">Self-Reported Monthly Listeners (Optional)</Label>
+          <Input
             id="claim-listeners"
             type="number"
             min={0}
-            className="input"
             value={monthlyListeners}
             onChange={(e) => setMonthlyListeners(e.target.value)}
             placeholder="Requires dashboard evidence before scoring"
@@ -244,13 +234,10 @@ export function ApplyForm() {
         </div>
       </div>
 
-      <div className="field">
-        <label htmlFor="claim-bio" className="label">
-          Short Bio (Plain Text Only)
-        </label>
-        <textarea
+      <div className="space-y-2">
+        <Label htmlFor="claim-bio">Short Bio (Plain Text Only)</Label>
+        <Textarea
           id="claim-bio"
-          className="textarea"
           maxLength={800}
           value={bio}
           onChange={(e) => setBio(e.target.value)}
@@ -258,30 +245,33 @@ export function ApplyForm() {
         />
       </div>
 
-      <label className="checkbox-row">
-        <input
-          type="checkbox"
+      <Separator />
+
+      <div className="flex items-start gap-3 rounded-[4px] border-2 border-poster-navy bg-poster-cream p-4">
+        <Checkbox
+          id="claim-consent"
           checked={consent}
-          onChange={(e) => setConsent(e.target.checked)}
+          onCheckedChange={(checked) => setConsent(checked === true)}
+          className="mt-0.5"
         />
-        <span>
+        <label htmlFor="claim-consent" className="cursor-pointer text-xs leading-relaxed text-poster-navy">
           I explicitly consent under the{' '}
-          <Link href="/privacy" className="inline-link">
-            UG MARKET NDPA 2023 Privacy Notice (ndpa-2026-v1)
+          <Link
+            href="/privacy"
+            className="font-bold text-poster-blue underline decoration-2 underline-offset-2 hover:text-poster-vermilion"
+          >
+            UG Market NDPA 2023 Privacy Notice (ndpa-2026-v1)
           </Link>{' '}
           to review of this application and storage of contact/profile records in EU-hosted
-          infrastructure. I understand submitted numbers are labelled self-reported until reviewed.
-        </span>
-      </label>
+          infrastructure. I confirm I am 18+ (or have verifiable guardian consent) and understand
+          submitted numbers are labelled self-reported until reviewed.
+        </label>
+      </div>
 
-      <div className="btn-row">
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={state.kind === 'submitting'}
-        >
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <Button type="submit" size="lg" disabled={state.kind === 'submitting'}>
           {state.kind === 'submitting' ? 'Submitting...' : 'Submit Claim for Review'}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
-import { createRequestId, jsonOk, parsePageLimit } from '@/lib/api-utils.ts';
-import { listPublicArtists } from '@/lib/data-service.ts';
+import { createRequestId, jsonOk, parsePageLimit } from '@/lib/api-utils';
+import { listPublicArtists } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 

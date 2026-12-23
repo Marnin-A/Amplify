@@ -1,6 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { AlertCircle, CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+type QueueStatus = 'pending' | 'approved' | 'rejected';
 
 interface QueueApplication {
   id: string;
@@ -10,20 +21,20 @@ interface QueueApplication {
   spotifyUrl: string;
   spotifyId: string;
   monthlyListeners: number | null;
-  status: 'pending' | 'approved' | 'rejected';
+  status: QueueStatus;
   decisionReason: string | null;
   createdAt: string;
 }
 
 export function AdminConsole() {
-  const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [statusFilter, setStatusFilter] = useState<QueueStatus>('pending');
   const [items, setItems] = useState<QueueApplication[]>([]);
   const [feedback, setFeedback] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
 
-  const loadQueue = useCallback(async (status: 'pending' | 'approved' | 'rejected') => {
+  const loadQueue = useCallback(async (status: QueueStatus) => {
     setLoading(true);
     setError('');
     try {
@@ -88,108 +99,153 @@ export function AdminConsole() {
   }
 
   return (
-    <div>
-      <div className="banner" role="note">
-        <strong className="mono">ADMIN MFA REQUIRED (BLUEPRINT §11.2):</strong> All{' '}
-        <code>/api/v1/admin/*</code> mutations enforce an authenticated <code>httpOnly</code>{' '}
-        session cookie with role <code>admin</code>/<code>reviewer</code>, TOTP MFA verification,
-        and append-only <code>audit_logs</code> recording.
-      </div>
+    <div className="space-y-5">
+      <Alert variant="info">
+        <ShieldAlert className="h-4 w-4" />
+        <AlertTitle>Admin MFA Required (Blueprint §11.2)</AlertTitle>
+        <AlertDescription>
+          All <code>/api/v1/admin/*</code> mutations enforce an authenticated{' '}
+          <code>httpOnly</code> session cookie with role <code>admin</code>/<code>reviewer</code>,
+          TOTP MFA verification, and append-only <code>audit_logs</code> recording.
+        </AlertDescription>
+      </Alert>
 
-      <div className="filter-bar" role="tablist" aria-label="Application review status">
-        {(['pending', 'approved', 'rejected'] as const).map((status) => (
-          <button
-            key={status}
+      <Tabs
+        value={statusFilter}
+        onValueChange={(value) => setStatusFilter(value as QueueStatus)}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList aria-label="Application review status">
+            <TabsTrigger value="pending">Pending</TabsTrigger>
+            <TabsTrigger value="approved">Approved</TabsTrigger>
+            <TabsTrigger value="rejected">Rejected</TabsTrigger>
+          </TabsList>
+
+          <Button
             type="button"
-            className={`filter-pill ${statusFilter === status ? 'filter-pill-active' : ''}`}
-            onClick={() => setStatusFilter(status)}
+            variant="outline"
+            size="sm"
+            onClick={() => void loadQueue(statusFilter)}
           >
-            {status}
-          </button>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </Button>
+        </div>
+
+        {error && (
+          <Alert variant="destructive" className="mt-4">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Queue Access / Action Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {feedback && (
+          <Alert variant="success" className="mt-4">
+            <CheckCircle2 className="h-4 w-4" />
+            <AlertTitle>Decision Recorded</AlertTitle>
+            <AlertDescription>{feedback}</AlertDescription>
+          </Alert>
+        )}
+
+        {(['pending', 'approved', 'rejected'] as const).map((tabStatus) => (
+          <TabsContent key={tabStatus} value={tabStatus}>
+            {loading ? (
+              <Card tone="paper">
+                <CardContent className="p-6 font-mono text-xs text-poster-navy/70">
+                  Loading {tabStatus} review queue...
+                </CardContent>
+              </Card>
+            ) : items.length === 0 ? (
+              <Card tone="paper">
+                <CardContent className="p-6 text-sm text-poster-navy/80">
+                  No applications in the <code>{tabStatus}</code> queue (or awaiting authenticated
+                  MFA admin session).
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {items.map((item) => (
+                  <Card key={item.id} tone="paper">
+                    <CardHeader className="flex flex-row items-start justify-between gap-4 pb-3">
+                      <div>
+                        <CardTitle>{item.artistName}</CardTitle>
+                        <CardDescription className="mt-0.5 font-mono text-[11px] uppercase">
+                          {item.city ?? 'Unspecified city'} &middot;{' '}
+                          {item.genre ?? 'Unspecified genre'}
+                        </CardDescription>
+                      </div>
+                      <Badge
+                        variant={
+                          item.status === 'approved'
+                            ? 'verified'
+                            : item.status === 'rejected'
+                              ? 'restricted'
+                              : 'synthetic'
+                        }
+                      >
+                        {item.status}
+                      </Badge>
+                    </CardHeader>
+
+                    <CardContent className="space-y-4">
+                      <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-poster-navy/80">
+                        <span>Spotify ID: {item.spotifyId}</span>
+                        <span>Submitted: {item.createdAt.slice(0, 10)}</span>
+                        {item.monthlyListeners !== null && (
+                          <span>
+                            Self-reported listeners: {item.monthlyListeners.toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+
+                      {item.status === 'pending' && (
+                        <>
+                          <Separator />
+                          <div className="space-y-3">
+                            <div className="space-y-1.5">
+                              <Label htmlFor={`reason-${item.id}`}>
+                                Required Audit Decision Reason
+                              </Label>
+                              <Input
+                                id={`reason-${item.id}`}
+                                value={reasonById[item.id] ?? ''}
+                                onChange={(e) =>
+                                  setReasonById((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value
+                                  }))
+                                }
+                                placeholder="e.g. Verified Spotify artist ID and email ownership proof"
+                              />
+                            </div>
+                            <div className="flex flex-wrap gap-2.5">
+                              <Button
+                                type="button"
+                                variant="mint"
+                                onClick={() => void handleDecision(item.id, 'approve')}
+                              >
+                                Approve &amp; Create Profile
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={() => void handleDecision(item.id, 'reject')}
+                              >
+                                Reject with Reason
+                              </Button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
         ))}
-        <button type="button" className="btn" onClick={() => void loadQueue(statusFilter)}>
-          Refresh
-        </button>
-      </div>
-
-      {error && (
-        <div className="banner banner-error" role="alert">
-          {error}
-        </div>
-      )}
-      {feedback && (
-        <div className="banner banner-success" role="status">
-          {feedback}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="card muted">Loading review queue...</div>
-      ) : items.length === 0 ? (
-        <div className="card muted">
-          No applications in the <code>{statusFilter}</code> queue (or awaiting authenticated MFA
-          admin session).
-        </div>
-      ) : (
-        <div className="grid">
-          {items.map((item) => (
-            <div key={item.id} className="card">
-              <div className="card-head">
-                <div>
-                  <h2 className="card-title">{item.artistName}</h2>
-                  <div className="muted">
-                    {item.city ?? 'Unspecified city'} &middot; {item.genre ?? 'Unspecified genre'}
-                  </div>
-                </div>
-                <span className="badge">{item.status}</span>
-              </div>
-
-              <div className="meta-list">
-                <span>Spotify ID: {item.spotifyId}</span>
-                <span>Submitted: {item.createdAt.slice(0, 10)}</span>
-                {item.monthlyListeners !== null && (
-                  <span>Self-reported listeners: {item.monthlyListeners.toLocaleString()}</span>
-                )}
-              </div>
-
-              {item.status === 'pending' && (
-                <div className="section">
-                  <div className="field">
-                    <label htmlFor={`reason-${item.id}`} className="label">
-                      Required Audit Decision Reason
-                    </label>
-                    <input
-                      id={`reason-${item.id}`}
-                      className="input"
-                      value={reasonById[item.id] ?? ''}
-                      onChange={(e) =>
-                        setReasonById((prev) => ({ ...prev, [item.id]: e.target.value }))
-                      }
-                      placeholder="e.g. Verified Spotify artist ID and email ownership proof"
-                    />
-                  </div>
-                  <div className="btn-row section">
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => void handleDecision(item.id, 'approve')}
-                    >
-                      Approve &amp; Create Profile
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={() => void handleDecision(item.id, 'reject')}
-                    >
-                      Reject with Reason
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      </Tabs>
     </div>
   );
 }

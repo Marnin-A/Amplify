@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
-import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils.ts';
+import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils';
 import {
   getSessionFromRequest,
   hashClientIp,
   requireArtistAccessOrAdminMfa
-} from '@/lib/auth.ts';
-import { isUserArtistMember, submitArtistCorrection } from '@/lib/data-service.ts';
-import { sanitizePlainText } from '@/lib/validation.ts';
+} from '@/lib/auth';
+import { isUserArtistMember, submitArtistCorrection } from '@/lib/data-service';
+import { sanitizePlainText } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 

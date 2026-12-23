@@ -4,10 +4,10 @@ import {
   getIdempotencyKey,
   jsonError,
   jsonOk
-} from '@/lib/api-utils.ts';
-import { hashClientIp } from '@/lib/auth.ts';
-import { submitArtistClaim } from '@/lib/data-service.ts';
-import { validateClaimSubmission, type ClaimSubmissionInput } from '@/lib/validation.ts';
+} from '@/lib/api-utils';
+import { hashClientIp } from '@/lib/auth';
+import { submitArtistClaim } from '@/lib/data-service';
+import { validateClaimSubmission, type ClaimSubmissionInput } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 

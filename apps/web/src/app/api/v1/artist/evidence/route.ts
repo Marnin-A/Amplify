@@ -1,14 +1,14 @@
 import type { NextRequest } from 'next/server';
-import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils.ts';
-import { writeAuditLog } from '@/lib/audit.ts';
+import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils';
+import { writeAuditLog } from '@/lib/audit';
 import {
   getSessionFromRequest,
   hashClientIp,
   requireArtistAccessOrAdminMfa
-} from '@/lib/auth.ts';
-import { isUserArtistMember, recordEvidenceFileMetadata } from '@/lib/data-service.ts';
-import { createSignedEvidenceUploadUrl } from '@/lib/storage.ts';
-import { sanitizePlainText, validateEvidenceMetadata } from '@/lib/validation.ts';
+} from '@/lib/auth';
+import { isUserArtistMember, recordEvidenceFileMetadata } from '@/lib/data-service';
+import { createSignedEvidenceUploadUrl } from '@/lib/storage';
+import { sanitizePlainText, validateEvidenceMetadata } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 

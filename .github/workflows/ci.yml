@@ -53,6 +53,9 @@ jobs:
       - name: Run Phase 2 domain and adapter tests
         run: npm test
 
+      - name: Run ESLint
+        run: npm run lint
+
       - name: Build Next.js production bundle
         env:
           NEXT_TELEMETRY_DISABLED: '1'

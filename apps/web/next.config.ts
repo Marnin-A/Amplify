@@ -39,6 +39,15 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  webpack(config) {
+    config.resolve.extensionAlias = {
+      ...(config.resolve.extensionAlias ?? {}),
+      '.js': ['.ts', '.tsx', '.js'],
+      '.ts': ['.ts', '.tsx'],
+      '.tsx': ['.tsx', '.ts']
+    };
+    return config;
+  },
   async headers() {
     return [
       {

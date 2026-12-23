@@ -1,6 +1,6 @@
-import { checkDatabaseHealth } from '@/db/index.ts';
-import { createRequestId, jsonOk } from '@/lib/api-utils.ts';
-import { UG_SIGNAL_MODEL_V1 } from '@/lib/signal-score.ts';
+import { checkDatabaseHealth } from '@/db/index';
+import { createRequestId, jsonOk } from '@/lib/api-utils';
+import { UG_SIGNAL_MODEL_V1 } from '@/lib/signal-score';
 
 export const dynamic = 'force-dynamic';
 

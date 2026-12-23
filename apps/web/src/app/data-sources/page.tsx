@@ -1,4 +1,13 @@
-import { getDataSources } from '@/lib/data-service.ts';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table';
+import { getDataSources } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -6,58 +15,60 @@ export default async function DataSourcesPage() {
   const sources = await getDataSources();
 
   return (
-    <div>
-      <p className="eyebrow">DATA RIGHTS GATE &middot; BLUEPRINT §5</p>
-      <h1 className="page-title">Data Sources &amp; Rights Register</h1>
-      <p className="lead">
-        An API key is not permission to republish metrics or compute a public ranking. Every data
-        adapter enforces explicit <code>publicDisplay</code> and <code>derivativeScore</code>{' '}
-        rights gates before any observation can reach a public profile or score.
-      </p>
+    <div className="flex flex-col">
+      <section className="poster-grain border-b-[3px] border-poster-navy bg-poster-blue px-5 py-7 sm:px-8 sm:py-9">
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-poster-cream/90">
+          DATA RIGHTS GATE &middot; BLUEPRINT §5
+        </p>
+        <h1 className="mt-2 font-display text-4xl uppercase leading-[0.95] tracking-[0.02em] poster-text-hero sm:text-5xl">
+          DATA SOURCES
+        </h1>
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-poster-cream/95 sm:text-base">
+          An API key is not permission to republish metrics or compute a public ranking. Every data
+          adapter enforces explicit <code>publicDisplay</code> and <code>derivativeScore</code>{' '}
+          rights gates before any observation can reach a public profile or score.
+        </p>
+      </section>
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Source</th>
-              <th>Licence Status</th>
-              <th>Grade</th>
-              <th>Public Display</th>
-              <th>Derivative Score</th>
-              <th>Notes &amp; Limitations</th>
-            </tr>
-          </thead>
-          <tbody>
+      <section className="poster-grain bg-poster-mint px-5 py-7 sm:px-8 sm:py-9">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Source</TableHead>
+              <TableHead>Licence Status</TableHead>
+              <TableHead>Grade</TableHead>
+              <TableHead>Public Display</TableHead>
+              <TableHead>Derivative Score</TableHead>
+              <TableHead>Notes &amp; Limitations</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sources.map((src) => (
-              <tr key={src.key}>
-                <td>
-                  <strong>{src.name}</strong>
-                  <div className="mono muted">{src.key}</div>
-                </td>
-                <td className="mono">{src.licenceStatus}</td>
-                <td>
-                  <span className="badge">Grade {src.reliabilityTier}</span>
-                </td>
-                <td>
-                  <span
-                    className={`badge ${src.publicDisplayAllowed ? 'badge-verified' : 'badge-restricted'}`}
-                  >
+              <TableRow key={src.key}>
+                <TableCell>
+                  <div className="font-bold">{src.name}</div>
+                  <div className="font-mono text-[11px] text-poster-navy/70">{src.key}</div>
+                </TableCell>
+                <TableCell className="font-mono text-xs">{src.licenceStatus}</TableCell>
+                <TableCell>
+                  <Badge variant="default">Grade {src.reliabilityTier}</Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={src.publicDisplayAllowed ? 'verified' : 'restricted'}>
                     {src.publicDisplayAllowed ? 'Allowed' : 'Restricted'}
-                  </span>
-                </td>
-                <td>
-                  <span
-                    className={`badge ${src.derivativeScoreAllowed ? 'badge-verified' : 'badge-restricted'}`}
-                  >
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={src.derivativeScoreAllowed ? 'verified' : 'restricted'}>
                     {src.derivativeScoreAllowed ? 'Allowed' : 'Blocked'}
-                  </span>
-                </td>
-                <td className="muted">{src.notes}</td>
-              </tr>
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-xs text-poster-navy/85">{src.notes}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </section>
     </div>
   );
 }

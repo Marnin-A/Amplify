@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
-import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils.ts';
-import { verifyCronSecret } from '@/lib/auth.ts';
-import { processOutboxBatch } from '@/worker/index.ts';
+import { createRequestId, jsonError, jsonOk } from '@/lib/api-utils';
+import { verifyCronSecret } from '@/lib/auth';
+import { processOutboxBatch } from '@/worker/index';
 
 export const dynamic = 'force-dynamic';
 

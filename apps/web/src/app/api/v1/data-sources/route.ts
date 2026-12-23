@@ -1,5 +1,5 @@
-import { createRequestId, jsonOk } from '@/lib/api-utils.ts';
-import { getDataSources } from '@/lib/data-service.ts';
+import { createRequestId, jsonOk } from '@/lib/api-utils';
+import { getDataSources } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 
